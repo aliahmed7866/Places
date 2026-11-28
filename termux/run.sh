@@ -115,6 +115,7 @@ prepare_service() {
   [ -f "$SERVICE_DIR/run" ] || touch "$SERVICE_DIR/down"
   {
     printf '#!%s/bin/bash\n' "$PREFIX"
+    printf '[ ! -e %q ] && [ ! -e %q ] || { sv down %q; exit 0; }\n' "$PAUSED" "$SERVICE_DIR/down" "$SERVICE_DIR"
     printf '. %q\n' "$CONFIG_FILE"
     printf 'export PLACES_APP_DIR=%q PLACES_PORT=%q PLACES_DATA_DIR=%q PLACES_DB_PATH=%q\n' \
       "$APP_DIR" "$PORT" "$DATA_DIR" "${PLACES_DB_PATH:-$DATA_DIR/places.sqlite3}"
@@ -136,23 +137,14 @@ start_places() {
   preflight
   prepare_service
   if supervised; then
-    if ! sv status "$SERVICE_DIR" >/dev/null 2>&1; then
-      # A new Termux session or reboot may need to discover the service.
-      if command -v service-daemon >/dev/null; then
-        SVDIR="$PREFIX/var/service" service-daemon start </dev/null >>"$LOG_FILE" 2>&1 9>&- || true
-      fi
-      touch -m "$PREFIX/var/service"
-      for _ in {1..30}; do
-        sv status "$SERVICE_DIR" >/dev/null 2>&1 && break
-        sleep 0.2
-      done
-    fi
+    source "$APP_DIR/termux/service-control.sh"
+    ensure_supervisor "$SERVICE_DIR"
+    rm -f "$SERVICE_DIR/down" "$PAUSED"
     if ! sv -w 8 start "$SERVICE_DIR"; then
       echo "Places supervisor could not start the service. Recent log:" >&2
       tail -30 "$LOG_FILE" >&2 2>/dev/null || true
       return 1
     fi
-    rm -f "$SERVICE_DIR/down"
   else
     start
   fi
