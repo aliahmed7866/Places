@@ -122,7 +122,8 @@ def test_installer_and_runtime_with_custom_home_and_paths(tmp_path):
     import shlex
     (venv / 'python').write_text('#!/bin/sh\nexec ' + shlex.quote(sys.executable) + ' "$@"\n')
     (venv / 'python').chmod(0o700)
-    (venv / 'pip').write_text('#!/bin/sh\nexit 0\n')
+    # Termux's pip can reject self-upgrades. Dependency installation must still finish.
+    (venv / 'pip').write_text('#!/bin/sh\ncase " $* " in *" pip "*) exit 64;; esac\nexit 0\n')
     (venv / 'pip').chmod(0o700)
     import socket
     with socket.socket() as sock:
