@@ -2,6 +2,7 @@
 set -euo pipefail
 
 CONFIG_FILE="$HOME/.config/places/env"
+REQUESTED_PORT="${PLACES_PORT:-}"
 [ ! -f "$CONFIG_FILE" ] || source "$CONFIG_FILE"
 APP_DIR="${PLACES_APP_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
 STATE_DIR="$HOME/.local/state/places"
@@ -40,21 +41,34 @@ start() {
   pid="$(current_pid)"
   if [ -n "$pid" ]; then
     echo "$pid" > "$PID_FILE"
-    echo "Places already running (PID $pid)."
     return 0
   fi
   rm -f "$PID_FILE"
   cd "$APP_DIR"
   PLACES_DATA_DIR="$DATA_DIR" PLACES_PORT="$PORT" nohup "$APP_DIR/.venv/bin/python" "$APP_DIR/app.py" >>"$LOG_FILE" 2>&1 9>&- &
   echo $! > "$PID_FILE"
-  sleep 1
-  if [ -n "$(owned_pids "$(cat "$PID_FILE")")" ]; then
-    echo "Places started at http://127.0.0.1:$PORT (PID $(cat "$PID_FILE"))."
-  else
-    echo "Places failed to start. Recent log:"
-    tail -30 "$LOG_FILE" 2>/dev/null || true
-    exit 1
+}
+
+preflight() {
+  if [ -n "$REQUESTED_PORT" ] && [ "$REQUESTED_PORT" != "$PORT" ]; then
+    printf 'Places is saved on port %s, but Hub requested %s. Repair with: PLACES_PORT=%q bash %q\n' \
+      "$PORT" "$REQUESTED_PORT" "$REQUESTED_PORT" "$APP_DIR/termux/install.sh" >&2
+    return 1
   fi
+  if ! "$APP_DIR/.venv/bin/python" -c 'import flask, pycountry' >>"$LOG_FILE" 2>&1; then
+    echo "Places dependencies are unavailable. Repair with: bash $APP_DIR/termux/install.sh" >&2
+    tail -20 "$LOG_FILE" >&2
+    return 1
+  fi
+}
+
+wait_ready() {
+  if ! "$control_python" "$APP_DIR/termux/health.py" "$PORT" "${PLACES_START_TIMEOUT:-15}"; then
+    echo "Places failed to become ready. Recent log:" >&2
+    tail -30 "$LOG_FILE" >&2 2>/dev/null || true
+    return 1
+  fi
+  echo "Places ready at http://127.0.0.1:$PORT"
 }
 
 stop() {
@@ -92,39 +106,66 @@ supervised() {
 }
 
 prepare_service() {
-  supervised && return 0
   [ -n "${PREFIX:-}" ] && command -v sv >/dev/null || return 0
-  # Migrate only the process owned by the old Places launcher.
-  stop
+  if ! supervised; then
+    # Migrate only the process owned by the old Places launcher.
+    stop
+  fi
   mkdir -p "$SERVICE_DIR"
-  touch "$SERVICE_DIR/down"
+  [ -f "$SERVICE_DIR/run" ] || touch "$SERVICE_DIR/down"
   {
     printf '#!%s/bin/bash\n' "$PREFIX"
-    printf '. %q\ncd %q\nexec %q %q >>%q 2>&1\n' "$CONFIG_FILE" "$APP_DIR" \
+    printf '. %q\n' "$CONFIG_FILE"
+    printf 'export PLACES_APP_DIR=%q PLACES_PORT=%q PLACES_DATA_DIR=%q PLACES_DB_PATH=%q\n' \
+      "$APP_DIR" "$PORT" "$DATA_DIR" "${PLACES_DB_PATH:-$DATA_DIR/places.sqlite3}"
+    printf 'cd %q\nexec %q %q >>%q 2>&1\n' "$APP_DIR" \
       "$APP_DIR/.venv/bin/python" "$APP_DIR/app.py" "$LOG_FILE"
   } > "$SERVICE_DIR/run.new"
   chmod 700 "$SERVICE_DIR/run.new"
+  if cmp -s "$SERVICE_DIR/run.new" "$SERVICE_DIR/run"; then
+    rm -f "$SERVICE_DIR/run.new"
+    return 0
+  fi
+  if supervised && sv status "$SERVICE_DIR" >/dev/null 2>&1; then
+    sv -w 8 stop "$SERVICE_DIR"
+  fi
   mv "$SERVICE_DIR/run.new" "$SERVICE_DIR/run"
 }
 
 start_places() {
+  preflight
   prepare_service
   if supervised; then
     if ! sv status "$SERVICE_DIR" >/dev/null 2>&1; then
       # A new Termux session or reboot may need to discover the service.
-      if command -v service-daemon >/dev/null; then service-daemon start 9>&- || true; fi
+      if command -v service-daemon >/dev/null; then
+        SVDIR="$PREFIX/var/service" service-daemon start </dev/null >>"$LOG_FILE" 2>&1 9>&- || true
+      fi
       touch -m "$PREFIX/var/service"
       for _ in {1..30}; do
         sv status "$SERVICE_DIR" >/dev/null 2>&1 && break
         sleep 0.2
       done
     fi
-    sv -w 8 start "$SERVICE_DIR"
+    if ! sv -w 8 start "$SERVICE_DIR"; then
+      echo "Places supervisor could not start the service. Recent log:" >&2
+      tail -30 "$LOG_FILE" >&2 2>/dev/null || true
+      return 1
+    fi
     rm -f "$SERVICE_DIR/down"
   else
     start
   fi
   rm -f "$PAUSED"
+  wait_ready
+}
+
+restart_places() {
+  [ ! -e "$PAUSED" ] || { echo "Places is off. Use start."; return 1; }
+  # Check dependencies before interrupting a working service.
+  preflight
+  if supervised; then sv -w 8 stop "$SERVICE_DIR"; else stop; fi
+  start_places
 }
 
 stop_places() {
@@ -156,7 +197,7 @@ update() {
   "$APP_DIR/.venv/bin/python" -m pip install -r "$APP_DIR/requirements.txt" >/dev/null
   bash "$APP_DIR/termux/install-boot.sh"
   if [ ! -e "$PAUSED" ] && runtime_status >/dev/null; then
-    if supervised; then sv -w 10 restart "$SERVICE_DIR"; else stop; start_places; fi
+    restart_places
   fi
 }
 
@@ -170,13 +211,7 @@ case "${1:-status}" in
   start) start_places ;;
   boot) [ -e "$PAUSED" ] || start_places ;;
   stop) bash "$APP_DIR/termux/install-boot.sh"; stop_places ;;
-  restart)
-    [ ! -e "$PAUSED" ] || { echo "Places is off. Use start."; exit 1; }
-    if supervised; then
-      sv -w 10 restart "$SERVICE_DIR"
-    else
-      stop; start_places
-    fi ;;
+  restart) restart_places ;;
   status) runtime_status ;;
   update) update ;;
   migrate) migrate "$@" ;;

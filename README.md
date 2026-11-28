@@ -82,6 +82,8 @@ PLACES_PORT=8094 bash termux/install.sh
 
 `PLACES_DATA_DIR` and `PLACES_DB_PATH` are also saved by the installer and reused by the service and migration. Registered port conflicts stop installation without replacing the registry. Updates follow this repository's `main` branch; the separate AYCF/Hub integration targets AYCF's `deploy/termux` branch.
 
+Start and restart wait for Places' own health endpoint before reporting success. A failed start prints the port and recent service log. Start also repairs an outdated runit launcher, and restart checks dependencies before stopping a working app. If the Hub and saved Places port disagree, rerun the installer with the intended `PLACES_PORT` to synchronize both. `places logs` shows the startup log at `~/.local/state/places/places.log`.
+
 Calendar dates are supported from 1900 through 2200. Overlapping entries count once per travel day. Duplicate edits return a clear conflict, preserving both records. Migration validates all source rows before writing and leaves the AYCF journal intact. A dry run validates source records, but does not compare them with existing target records.
 
 For the full regression suite (including installer/service simulations), install pytest and run `python -m pytest -q`.
