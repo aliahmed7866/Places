@@ -78,15 +78,20 @@
       path.setAttribute('aria-label',`${catalog.get(code)||code}${status?' · '+labels[status]:''}`);
     });
   }
-  function renderJournal() {
+  function recordsChanged() {
     const visited=records.filter(r=>r.status==='visited');
     $('countries-total').textContent=new Set(visited.map(r=>r.country)).size;
     $('days-total').textContent=travelDays(visited);$('trips-total').textContent=visited.length;
     $('wishlist-total').textContent=records.filter(r=>r.status==='wishlist').length;
     paintMap();
     window.dispatchEvent(new Event("places:changed"));
+    renderJournal();
+  }
+  function renderJournal() {
     const q=$('search').value.trim().toLowerCase();
     const shown=records.filter(r=>(filter==='all'||r.status===filter)&&`${catalog.get(r.country)||r.country} ${r.place} ${r.notes}`.toLowerCase().includes(q));
+    $('journal-count').textContent = shown.length + (shown.length === 1 ? ' place' : ' places');
+    $('clear-journal').hidden = !q && filter === 'all';
     const cards=$('cards');cards.replaceChildren();
     if(!shown.length)cards.append(node('div',records.length?'No matching places.':'Add your first place from the map or plan a trip.','empty'));
     for(const r of shown) {
@@ -151,6 +156,11 @@
   $('add-place').onclick=()=>showEditor();$('close-dialog').onclick=()=>dialog.close();field('status').onchange=toggleDates;
   $('add-plan').onclick=()=>showEditor(null,{status:'planned',start_date:localDate(new Date(year,month,1)),end_date:''});
   $('plan-trip').onclick=()=>{switchView('calendar');showEditor(null,{status:'planned',start_date:localDate(today)});};
+  $('clear-journal').onclick = () => {
+    $('search').value = '';
+    document.querySelector('[data-filter="all"]').click();
+    $('search').focus();
+  };
   $('search').oninput=renderJournal;
   document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderJournal();});
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
@@ -159,15 +169,15 @@
     try {
       const result=await req(editing?`${api}/${editing}`:api,{method:editing?'PUT':'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});
       records=records.filter(r=>r.id!==result.id);records.unshift(result.place);
-      dialog.close();renderJournal();$('app-message').textContent='Saved.';
+      dialog.close();recordsChanged();$('app-message').textContent='Saved.';
       if(!$('calendar-view').hidden)await renderCalendar();
     } catch(err){$('form-error').textContent=err.message;}finally{$('save-place').disabled=false;}
   };
   $('delete-place').onclick=async()=>{
     if(!confirm('Delete this place?'))return;$('delete-place').disabled=true;
-    try{await req(`${api}/${editing}`,{method:'DELETE'});records=records.filter(r=>r.id!==editing);dialog.close();renderJournal();$('app-message').textContent='Deleted.';if(!$('calendar-view').hidden)await renderCalendar();}
+    try{await req(`${api}/${editing}`,{method:'DELETE'});records=records.filter(r=>r.id!==editing);dialog.close();recordsChanged();$('app-message').textContent='Deleted.';if(!$('calendar-view').hidden)await renderCalendar();}
     catch(err){$('form-error').textContent=err.message;}finally{$('delete-place').disabled=false;}
   };
   window.placesAtlas = {catalog, flag, fmt, node, req, showEditor, records:()=>records, paintMap};
-  req(api).then(data=>{records=data.places;renderJournal();}).catch(err=>{$('app-message').textContent=err.message;});
+  req(api).then(data=>{records=data.places;recordsChanged();}).catch(err=>{$('app-message').textContent=err.message;});
 })();
