@@ -15,7 +15,7 @@ DATA_DIR="${PLACES_DATA_DIR:-$HOME/.local/share/places}"
 pkg install -y python git util-linux termux-services >/dev/null
 
 python -m venv "$APP_DIR/.venv"
-"$APP_DIR/.venv/bin/pip" install --upgrade pip >/dev/null
+# Termux manages pip itself and may reject attempts to upgrade it.
 "$APP_DIR/.venv/bin/pip" install -r "$APP_DIR/requirements.txt" >/dev/null
 mkdir -p "$STATE_DIR" "$DATA_DIR" "$HOME/.local/bin" "$HOME/.config/places"
 

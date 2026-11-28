@@ -39,9 +39,9 @@ def install(home, root, env):
         for action in ('status', 'start', 'stop', 'restart'):
             row[f'{action}_command'] = [str(runner), action]
         payload['apps'] = [x for x in payload['apps'] if x.get('id') != 'places'] + [row]
-        registry.parent.mkdir(parents=True, exist_ok=True)
         temp = registry.with_suffix('.tmp')
         temp.write_text(json.dumps(payload, indent=2) + '\n')
+        temp.chmod(0o600)
         temp.replace(registry)
     (config / 'env').write_text(''.join(f'export {k}={shlex.quote(v)}\n' for k, v in values.items()))
     (config / 'env').chmod(0o600)
