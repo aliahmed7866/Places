@@ -75,8 +75,8 @@ def supervise(root, env):
     sv = bin_dir / 'sv'
     sv.write_text('#!' + sys.executable + '\n' + SV)
     sv.chmod(0o700)
-    daemon = bin_dir / 'service-daemon'
-    daemon.write_text('#!/bin/sh\n[ "$SVDIR" = "$PREFIX/var/service" ] || exit 7\ntouch "$PREFIX/daemon-ready"\n')
+    daemon = bin_dir / 'runsv'
+    daemon.write_text('#!/bin/sh\n[ -e "$1/down" ] || exit 7\ntouch "$PREFIX/daemon-ready"\n')
     daemon.chmod(0o700)
     env.update(PREFIX=str(prefix), PATH=str(bin_dir) + ':' + env['PATH'])
     return prefix / 'var/service/places'
