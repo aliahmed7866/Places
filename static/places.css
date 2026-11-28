@@ -27,3 +27,6 @@
 .globe-labels button{background:#102b3e;color:#e7ffff;border-color:#5c9cae;box-shadow:0 2px 8px #0009;font-weight:600}.globe-labels button:hover{background:#214c60;color:#fff}.globe-labels button.selected{background:#ffe6a1;color:#17282a;border-color:#fff3cb}.globe-labels button.continent-label{font-size:clamp(14px,1.5vw,19px);line-height:1.5;text-transform:uppercase;letter-spacing:.12em;font-weight:700;padding:8px 12px;border:1px solid #7bcec9;border-radius:3px;background:#0c2338;color:#d5fff7;box-shadow:0 0 18px #42ddd51a}
 #label-leaders line{stroke:#9fddd9;filter:none}#label-leaders circle{fill:#c9fff2;stroke:#0c3345}#globe-ocean{filter:drop-shadow(0 0 12px #56cadb88)}
 @media(prefers-reduced-motion:no-preference){.atlas-stage .icon{transition:background .15s}}
+
+.journal-summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-block: .75rem; }
+.journal-summary button { min-height: 44px; }

@@ -22,7 +22,7 @@ jobs:
           node-version: '22'
       - run: node --check static/places.js && node --check static/atlas.js && node tests/test_globe_geometry.js
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

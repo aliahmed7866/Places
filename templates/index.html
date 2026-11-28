@@ -76,6 +76,7 @@
         </div>
         <input id="search" type="search" placeholder="Search places or memories…" aria-label="Search places">
       </div>
+      <div class="journal-summary"><span id="journal-count" role="status"></span><button type="button" id="clear-journal" hidden>Clear filters</button></div>
       <div id="cards" class="cards"></div>
       <a class="export" href="{{ url_for('export_data') }}">Export my records ↗</a>
     </section>
@@ -83,7 +84,7 @@
 
   <dialog id="place-dialog" aria-labelledby="dialog-title">
     <form id="place-form">
-      <div class="dialog-head"><div><p class="kicker">MAKE A LITTLE HISTORY</p><h2 id="dialog-title">Add a place</h2></div><button type="button" id="close-dialog" class="icon">✕</button></div>
+      <div class="dialog-head"><div><p class="kicker">MAKE A LITTLE HISTORY</p><h2 id="dialog-title">Add a place</h2></div><button type="button" id="close-dialog" aria-label="Close place editor" class="icon">✕</button></div>
       <div id="day-entries" class="day-entries" hidden></div>
       <label>Country<select name="country" required><option value="">Choose a country…</option>{% for country in countries %}<option value="{{ country.code }}">{{ country.name }}</option>{% endfor %}</select></label>
       <label>Town, region or sight <span>(optional)</span><input name="place" maxlength="120" placeholder="e.g. Mestia, Svaneti"></label>
