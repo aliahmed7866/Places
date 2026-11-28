@@ -144,7 +144,21 @@ def test_installer_and_runtime_with_custom_home_and_paths(tmp_path):
         with urlopen(f'http://127.0.0.1:{port}/health', timeout=3) as response:
             assert json.load(response)['ok']
         assert (tmp_path / 'data/places.sqlite3').exists()
+        pidfile = tmp_path / '.local/state/places/places.pid'
+        pid = pidfile.read_text()
+        pidfile.write_text(str(os.getpid()))
+        assert run('status').returncode == 0
+        assert run('start').returncode == 0
+        assert pidfile.read_text() == pid
         assert run('restart').returncode == 0
+        # An already-installed legacy boot hook is upgraded when Stop is used.
+        boot = tmp_path / '.termux/boot/15-places'
+        boot.write_text(boot.read_text().replace(' boot\n', ' start\n'))
+        assert run('stop').returncode == 0
+        assert boot.read_text().endswith(' boot\n')
+        subprocess.run(['bash', str(boot)], env=runtime_env, check=True, timeout=5)
+        assert run('status').returncode == 1
+        assert run('start').returncode == 0
     finally:
         run('stop')
     assert run('status').returncode == 1

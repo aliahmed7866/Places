@@ -16,19 +16,29 @@ case "${1:-status}" in
   *) flock -w 15 9 || { echo "Another Places command is still running." >&2; exit 1; } ;;
 esac
 
-alive() {
-  [ -f "$PID_FILE" ] || return 1
-  local pid
-  pid="$(cat "$PID_FILE" 2>/dev/null || true)"
-  [[ "$pid" =~ ^[0-9]+$ ]] && [ "$pid" -gt 1 ] || return 1
-  kill -0 "$pid" 2>/dev/null || return 1
-  [ -r "/proc/$pid/cmdline" ] || return 1
-  tr '\0' '\n' < "/proc/$pid/cmdline" | grep -Fxq "$APP_DIR/app.py"
+control_python="$APP_DIR/.venv/bin/python"
+[ -x "$control_python" ] || control_python=python
+
+owned_pids() {
+  "$control_python" "$APP_DIR/termux/process.py" "$APP_DIR" "$PORT" "$DATA_DIR" "$@"
+}
+
+current_pid() {
+  local saved found
+  saved="$(cat "$PID_FILE" 2>/dev/null || true)"
+  if [[ "$saved" =~ ^[0-9]+$ ]]; then
+    found="$(owned_pids "$saved")" || return 1
+    if [ -n "$found" ]; then echo "$found"; return; fi
+  fi
+  owned_pids
 }
 
 start() {
-  if alive; then
-    echo "Places already running (PID $(cat "$PID_FILE"))."
+  local pid
+  pid="$(current_pid)"
+  if [ -n "$pid" ]; then
+    echo "$pid" > "$PID_FILE"
+    echo "Places already running (PID $pid)."
     return 0
   fi
   rm -f "$PID_FILE"
@@ -36,7 +46,7 @@ start() {
   PLACES_DATA_DIR="$DATA_DIR" PLACES_PORT="$PORT" nohup "$APP_DIR/.venv/bin/python" "$APP_DIR/app.py" >>"$LOG_FILE" 2>&1 9>&- &
   echo $! > "$PID_FILE"
   sleep 1
-  if alive; then
+  if [ -n "$(owned_pids "$(cat "$PID_FILE")")" ]; then
     echo "Places started at http://127.0.0.1:$PORT (PID $(cat "$PID_FILE"))."
   else
     echo "Places failed to start. Recent log:"
@@ -46,26 +56,28 @@ start() {
 }
 
 stop() {
-  if ! alive; then
-    rm -f "$PID_FILE"
-    echo "Places is not running."
-    return 0
-  fi
-  local pid
-  pid="$(cat "$PID_FILE")"
-  kill "$pid"
-  for _ in 1 2 3 4 5; do
-    kill -0 "$pid" 2>/dev/null || break
-    sleep 1
+  local pid pids
+  pids="$(owned_pids)"
+  for pid in $pids; do
+    [ -z "$(owned_pids "$pid")" ] || kill "$pid" 2>/dev/null || true
   done
-  if alive; then kill -9 "$pid" 2>/dev/null || true; fi
+  for _ in {1..25}; do
+    [ -n "$(owned_pids)" ] || break
+    sleep .2
+  done
+  for pid in $(owned_pids); do
+    [ -z "$(owned_pids "$pid")" ] || kill -KILL "$pid" 2>/dev/null || true
+  done
+  if [ -n "$(owned_pids)" ]; then echo "Places is still running." >&2; return 1; fi
   rm -f "$PID_FILE"
   echo "Places stopped."
 }
 
 status() {
-  if alive; then
-    echo "running pid=$(cat "$PID_FILE") url=http://127.0.0.1:$PORT"
+  local pid
+  pid="$(current_pid)"
+  if [ -n "$pid" ]; then
+    echo "running pid=$pid url=http://127.0.0.1:$PORT"
 
   else
     echo "stopped"
@@ -79,8 +91,10 @@ update() {
   [ "$(git -C "$APP_DIR" branch --show-current)" = main ] || { echo "Switch to the Places main branch before updating." >&2; return 1; }
   git -C "$APP_DIR" merge --ff-only origin/main
   "$APP_DIR/.venv/bin/python" -m pip install -r "$APP_DIR/requirements.txt" >/dev/null
-  stop
-  start
+  if [ ! -e "$STATE_DIR/down" ]; then
+    stop
+    start
+  fi
 }
 
 migrate() {
@@ -90,9 +104,26 @@ migrate() {
 }
 
 case "${1:-status}" in
-  start) start ;;
-  stop) stop ;;
-  restart) stop; start ;;
+  start) rm -f "$STATE_DIR/down"; start ;;
+  boot) [ -e "$STATE_DIR/down" ] || start ;;
+  stop)
+    touch "$STATE_DIR/down"
+    boot="$HOME/.termux/boot/15-places"
+    if [ -f "$boot" ]; then
+      "$control_python" - "$boot" "$HOME/.local/bin/places" <<'PYBOOT'
+import os, shlex, sys
+from pathlib import Path
+boot = Path(sys.argv[1])
+prefix = "#!/data/data/com.termux/files/usr/bin/bash\nexec bash " + shlex.quote(sys.argv[2])
+if boot.read_text() == prefix + " start\n":
+    tmp = boot.with_suffix(".tmp")
+    tmp.write_text(prefix + " boot\n")
+    tmp.chmod(0o700)
+    os.replace(tmp, boot)
+PYBOOT
+    fi
+    stop ;;
+  restart) rm -f "$STATE_DIR/down"; stop; start ;;
   status) status ;;
   update) update ;;
   migrate) migrate "$@" ;;

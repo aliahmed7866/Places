@@ -132,7 +132,7 @@ def home():
 def health():
     with connect() as db:
         db.execute("SELECT 1").fetchone()
-    return jsonify(ok=True, database="ready")
+    return jsonify(ok=True, service="places", database="ready")
 
 
 @app.get("/api/places")
