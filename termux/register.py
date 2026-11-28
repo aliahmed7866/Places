@@ -33,7 +33,7 @@ def install(home, root, env):
             raise ValueError(f'Port {port} is already registered to another app; set PLACES_PORT to a free port')
         row = {**existing, 'id': 'places', 'name': 'Places', 'icon': '🌍',
                'description': 'Travel journal and year-in-travel calendar', 'manager': 'command',
-               'working_dir': str(root), 'port': port, 'health_url': f'http://127.0.0.1:{port}/health',
+               'health_service': 'places', 'working_dir': str(root), 'port': port, 'health_url': f'http://127.0.0.1:{port}/health',
                'open_url': f'http://127.0.0.1:{port}'}
         runner = home / '.local/bin/places'
         for action in ('status', 'start', 'stop', 'restart'):

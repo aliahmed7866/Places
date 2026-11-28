@@ -12,7 +12,7 @@ APP_DIR="${PLACES_APP_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
 STATE_DIR="$HOME/.local/state/places"
 DATA_DIR="${PLACES_DATA_DIR:-$HOME/.local/share/places}"
 
-pkg install -y python git util-linux >/dev/null
+pkg install -y python git util-linux termux-services >/dev/null
 
 python -m venv "$APP_DIR/.venv"
 "$APP_DIR/.venv/bin/pip" install --upgrade pip >/dev/null

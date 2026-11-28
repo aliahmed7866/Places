@@ -162,3 +162,11 @@ def test_installer_and_runtime_with_custom_home_and_paths(tmp_path):
     finally:
         run('stop')
     assert run('status').returncode == 1
+    boot = tmp_path / '.termux/boot/15-places'
+    subprocess.run(['bash', str(boot)], env=runtime_env, check=True)
+    assert run('status').returncode == 1
+    try:
+        assert run('start').returncode == 0
+        assert run('status').returncode == 0
+    finally:
+        run('stop')

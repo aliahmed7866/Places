@@ -8,6 +8,8 @@ STATE_DIR="$HOME/.local/state/places"
 DATA_DIR="${PLACES_DATA_DIR:-$HOME/.local/share/places}"
 PID_FILE="$STATE_DIR/places.pid"
 LOG_FILE="$STATE_DIR/places.log"
+SERVICE_DIR="${PREFIX:-}/var/service/places"
+PAUSED="$STATE_DIR/down"
 PORT="${PLACES_PORT:-8084}"
 mkdir -p "$STATE_DIR" "$DATA_DIR"
 exec 9>"$STATE_DIR/control.lock"
@@ -85,15 +87,76 @@ status() {
   fi
 }
 
+supervised() {
+  [ -n "${PREFIX:-}" ] && [ -f "$SERVICE_DIR/run" ] && command -v sv >/dev/null
+}
+
+prepare_service() {
+  supervised && return 0
+  [ -n "${PREFIX:-}" ] && command -v sv >/dev/null || return 0
+  # Migrate only the process owned by the old Places launcher.
+  stop
+  mkdir -p "$SERVICE_DIR"
+  touch "$SERVICE_DIR/down"
+  {
+    printf '#!%s/bin/bash\n' "$PREFIX"
+    printf '. %q\ncd %q\nexec %q %q >>%q 2>&1\n' "$CONFIG_FILE" "$APP_DIR" \
+      "$APP_DIR/.venv/bin/python" "$APP_DIR/app.py" "$LOG_FILE"
+  } > "$SERVICE_DIR/run.new"
+  chmod 700 "$SERVICE_DIR/run.new"
+  mv "$SERVICE_DIR/run.new" "$SERVICE_DIR/run"
+}
+
+start_places() {
+  prepare_service
+  if supervised; then
+    if ! sv status "$SERVICE_DIR" >/dev/null 2>&1; then
+      # A new Termux session or reboot may need to discover the service.
+      if command -v service-daemon >/dev/null; then service-daemon start 9>&- || true; fi
+      touch -m "$PREFIX/var/service"
+      for _ in {1..30}; do
+        sv status "$SERVICE_DIR" >/dev/null 2>&1 && break
+        sleep 0.2
+      done
+    fi
+    sv -w 8 start "$SERVICE_DIR"
+    rm -f "$SERVICE_DIR/down"
+  else
+    start
+  fi
+  rm -f "$PAUSED"
+}
+
+stop_places() {
+  touch "$PAUSED"
+  if supervised; then
+    touch "$SERVICE_DIR/down"
+    sv -w 8 stop "$SERVICE_DIR"
+  else
+    stop
+  fi
+}
+
+runtime_status() {
+  if ! supervised; then status; return; fi
+  local result
+  result="$(sv status "$SERVICE_DIR")" || { echo "Supervisor unavailable: $result"; return 2; }
+  case "$result" in
+    run:*) echo "running $result url=http://127.0.0.1:$PORT" ;;
+    down:*) echo stopped; return 1 ;;
+    *) echo "$result"; return 2 ;;
+  esac
+}
+
 update() {
   [ -z "$(git -C "$APP_DIR" status --porcelain --untracked-files=no)" ] || { echo "Local changes found; update stopped." >&2; return 1; }
   GIT_TERMINAL_PROMPT=0 git -C "$APP_DIR" fetch origin
   [ "$(git -C "$APP_DIR" branch --show-current)" = main ] || { echo "Switch to the Places main branch before updating." >&2; return 1; }
   git -C "$APP_DIR" merge --ff-only origin/main
   "$APP_DIR/.venv/bin/python" -m pip install -r "$APP_DIR/requirements.txt" >/dev/null
-  if [ ! -e "$STATE_DIR/down" ]; then
-    stop
-    start
+  bash "$APP_DIR/termux/install-boot.sh"
+  if [ ! -e "$PAUSED" ] && runtime_status >/dev/null; then
+    if supervised; then sv -w 10 restart "$SERVICE_DIR"; else stop; start_places; fi
   fi
 }
 
@@ -104,27 +167,17 @@ migrate() {
 }
 
 case "${1:-status}" in
-  start) rm -f "$STATE_DIR/down"; start ;;
-  boot) [ -e "$STATE_DIR/down" ] || start ;;
-  stop)
-    touch "$STATE_DIR/down"
-    boot="$HOME/.termux/boot/15-places"
-    if [ -f "$boot" ]; then
-      "$control_python" - "$boot" "$HOME/.local/bin/places" <<'PYBOOT'
-import os, shlex, sys
-from pathlib import Path
-boot = Path(sys.argv[1])
-prefix = "#!/data/data/com.termux/files/usr/bin/bash\nexec bash " + shlex.quote(sys.argv[2])
-if boot.read_text() == prefix + " start\n":
-    tmp = boot.with_suffix(".tmp")
-    tmp.write_text(prefix + " boot\n")
-    tmp.chmod(0o700)
-    os.replace(tmp, boot)
-PYBOOT
-    fi
-    stop ;;
-  restart) rm -f "$STATE_DIR/down"; stop; start ;;
-  status) status ;;
+  start) start_places ;;
+  boot) [ -e "$PAUSED" ] || start_places ;;
+  stop) bash "$APP_DIR/termux/install-boot.sh"; stop_places ;;
+  restart)
+    [ ! -e "$PAUSED" ] || { echo "Places is off. Use start."; exit 1; }
+    if supervised; then
+      sv -w 10 restart "$SERVICE_DIR"
+    else
+      stop; start_places
+    fi ;;
+  status) runtime_status ;;
   update) update ;;
   migrate) migrate "$@" ;;
   logs) tail -n "${2:-80}" "$LOG_FILE" ;;
