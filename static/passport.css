@@ -1,0 +1,63 @@
+:root{--orange:#ff8b0b;--card:#333;--silver:#bcbcbc;--blue:#379cff}
+.shell{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
+.view-tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:40;width:min(100%,720px);margin:0;padding:7px 4px calc(8px + env(safe-area-inset-bottom));border:0;background:#333;gap:0;box-shadow:0 -1px 0 #ffffff0b;border-radius:16px 16px 0 0}
+.view-tabs button,.view-tabs button.active{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-width:0;background:transparent;color:#bebebe;font-size:clamp(11px,3.2vw,14px);font-weight:500;padding:4px 0;min-height:48px}
+.view-tabs svg,.pass-head svg,#configure svg{width:22px;height:22px}
+.view-tabs button.active{color:var(--blue);font-weight:750}
+body.show-passport,html:has(.show-passport){background:#252525}
+.show-passport .shell{max-width:660px;padding-top:10px;padding-inline:clamp(14px,4.2vw,24px)}
+.show-passport .hero{display:none}
+.show-passport #app-message{color:white} #passport-view #unit{color:inherit}
+#passport-view{border:none;background:none;padding:0;color:#f4f4f4}
+#passport-view button{font:inherit;background:none;color:inherit;border:0;padding:0}
+.pass-head,.pass-title,#my-list,.region-heading{display:flex;align-items:center;justify-content:space-between}
+.pass-head h1{font:700 21px system-ui;letter-spacing:-.5px;margin:0}
+#passport-view .pass-head button{width:45px;height:45px;border-radius:50%;background:#343434;border:1px solid #626262;display:grid;place-items:center;font-weight:650}
+#passport-view #profile{background:#087ff4;border-color:#4899e9}
+#passport-view #pass-map{display:block;width:calc(100% + 6vw);max-width:calc(100% + 40px);margin:20px 0 12px 50%;transform:translateX(-50%)}
+#pass-map svg{display:block;width:100%;height:auto}
+#slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+#slides::-webkit-scrollbar{display:none}
+.pass-card,#passport-view #region-list{background:var(--card);border:0;border-radius:18px;overflow:hidden}
+.pass-card{padding:14px 16px 8px;flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+.pass-card h2,#passport-view .region-heading h2,#passport-view #my-list{font:700 17px system-ui;letter-spacing:-.4px;margin:0;text-align:left}
+#passport-view #configure{color:#aaa;height:40px;width:40px;display:grid;place-items:center;margin:-9px -9px -9px 0}
+#configure svg{width:19px;height:19px}
+.pass-stats{display:grid;grid-template-columns:1fr 1fr;margin:16px 0 18px;gap:3px}
+#passport-view .pass-stats button,#passport-view #reach{display:flex;align-items:center;flex-direction:column;color:var(--silver);font-weight:550;font-size:14px;gap:5px}
+.pass-stats b,#reach b{color:var(--orange);font-size:clamp(21px,6vw,34px);font-weight:900;line-height:1.12;white-space:nowrap;letter-spacing:-.8px}
+.pass-stats strong,#reach b,#days-total,#trips-total{font-size:clamp(35px,11vw,58px);font-weight:900;letter-spacing:-1.8px}
+#passport-view #reach{margin:16px auto 18px}
+.pass-track{height:clamp(17px,6vw,26px);background:#505050;border-radius:99px;overflow:hidden}
+.pass-track div{height:100%;background:var(--orange);border-radius:99px}
+#passport-view :is(#basis,#breakdown,#show-wishes){display:block;width:100%;min-height:38px;font-size:13px;color:var(--silver);font-weight:550}
+#pass-dots{display:flex;justify-content:center;align-items:center}
+#passport-view #pass-dots button{width:30px;height:44px;display:grid;place-items:center}
+#pass-dots button:after{content:'';border-radius:50%;background:#777;width:8px;height:8px}
+#pass-dots button[aria-pressed=true]:after{background:var(--orange)}
+#passport-view #my-list{width:100%;margin:2px 0 9px}
+#my-list small{display:block;font-size:13px;color:var(--silver);font-weight:500;margin-top:2px}
+#my-list>span+span{color:#a4a4a4;font:28px system-ui}
+#passport-view #flag-list button{display:flex;align-items:center;gap:10px;min-height:42px;width:100%;text-align:left;font-size:15px;font-weight:550}
+#flag-list button span:first-child{font-size:22px}
+#passport-view :is(#all-visits,#to-map,#pass-add){color:var(--blue);min-height:44px;font-size:14px;font-weight:600}
+#passport-view #all-visits{width:100%;text-align:left}
+#passport-view .region-heading{margin:12px 0 4px}
+#passport-view #region-list{display:block}
+#passport-view .region-row{width:100%;padding:14px;box-shadow:none;border-bottom:1px solid #444}
+#passport-view .region-row span{color:var(--orange)}
+#passport-view .region-row i{color:#aaa}
+.region-track{background:#535353}.region-track div{background:var(--orange)}
+#passport-view #pass-add{margin:16px 0;background:#0879e5;color:white;border-radius:14px;width:100%}
+#pass-settings{padding:22px;border:0;border-radius:22px;width:min(92%,440px)}
+#pass-settings h2{font:700 19px system-ui;margin:0}
+#pass-settings input[type=text],#initials{width:100%;padding:12px;border-radius:12px;border:1px solid #888;margin:6px 0}
+#settings-done{width:100%}
+.show-passport :is(#pass-settings,#region-sheet){color:#fafafa;background:#333;color-scheme:dark}
+.show-passport :is(.count-options,.count-options label,#region-summary,.place-choice button,.place-choice small,#region-close,#close-settings){color:#ddd}
+.show-passport #region-tabs button,.show-passport .place-choice button:last-child{background:#494949;color:white}
+.show-passport #region-tabs button[aria-pressed=true],.show-passport :is(#region-map,#settings-done){background:var(--orange);color:#212121}
+.show-passport #region-search{background:#242424;color:white;border-color:#555}
+.show-passport .place-choice{border-color:#555}
+@media(max-width:700px){.view-tabs{border-radius:0}}
+@media(max-width:360px){#passport-view .region-row{font-size:14px;padding:12px 10px}.pass-card{padding-inline:12px}}

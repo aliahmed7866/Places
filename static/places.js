@@ -37,6 +37,7 @@
     return total+(start===null?0:(end-start)/86400000+1);
   }
   function switchView(view) {
+    document.body.classList.toggle('show-passport',view==='passport');
     document.querySelectorAll('[data-view]').forEach(b=>{
       const active=b.dataset.view===view;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
     });
@@ -177,6 +178,7 @@
     try{await req(`${api}/${editing}`,{method:'DELETE'});records=records.filter(r=>r.id!==editing);dialog.close();recordsChanged();$('app-message').textContent='Deleted.';if(!$('calendar-view').hidden)await renderCalendar();}
     catch(err){$('form-error').textContent=err.message;}finally{$('delete-place').disabled=false;}
   };
-  window.placesAtlas = {catalog, flag, fmt, node, req, showEditor, records:()=>records, paintMap};
+  window.placesAtlas = {switchView, catalog, flag, fmt, node, req, showEditor, records:()=>records, paintMap};
+  switchView("passport");
   req(api).then(data=>{records=data.places;recordsChanged();}).catch(err=>{$('app-message').textContent=err.message;});
 })();

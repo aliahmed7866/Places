@@ -29,6 +29,7 @@
   const toggle = $('include-extras');
   const sheet = $('region-sheet');
   const tabs = [...$('region-tabs').children];
+  let allVisits = false;
   let current = 'World', filter = 'All';
   const statuses = {visited:new Set(), planned:new Set(), wishlist:new Set()};
   try { toggle.checked = localStorage.getItem('places-extras') === 'yes'; } catch {}
@@ -49,16 +50,17 @@
     const r = $('atlas-region').value;
     $('atlas-progress').textContent = r+' · '+stats(r).label;
   }
-  window.placesProgress = {updateMap, regionOf: code => regions.find(r => codes(r,true).includes(code))};
+  window.placesProgress = {updateMap, stats, visited, openList, regionOf: code => regions.find(r => codes(r,true).includes(code))};
   function render() {
     Object.values(statuses).forEach(s => s.clear());
     records().forEach(x => statuses[x.status]?.add(x.country));
     const {n,total,pct} = stats('World');
-    $('unit').textContent = toggle.checked ? 'Places visited' : 'Countries visited';
+    $('unit').textContent = toggle.checked ? 'places' : 'countries';
     $('countries-total').textContent = n;
     $('denominator').textContent = total;
     $('world-percent').textContent = pct+'%';
-    $('world-ring').style.setProperty('--pct',pct+'%');
+    $('pass-fill').style.width = pct+'%';
+    $('basis').textContent = 'Based on '+total+(toggle.checked?' places':' countries')+' ⓘ';
     $('continents-total').textContent = regions.filter(r=>codes(r,true).some(visited)).length+' / 7';
     $('count-label').textContent = 'Counting '+total+(toggle.checked?' countries and territories':' countries');
     $('region-list').replaceChildren(...regions.map(r => {
@@ -77,10 +79,12 @@
     }));
     updateMap();
     if(sheet.open) renderList();
+    window.placesPassport?.refresh();
   }
-  function openList(r) {
+  function openList(r, initial='All', includeAll=false) {
+    allVisits = includeAll;
     current = r;
-    filter = 'All';
+    filter = initial;
     $('region-search').value = '';
     $('region-title').textContent = r;
     renderList();
@@ -90,9 +94,10 @@
   function renderList() {
     const {n,total,label} = stats(current);
     $('region-summary').textContent = total ? label+' · '+(total-n)+' left' : 'No sovereign countries · showing all places';
+    if(allVisits) $('region-summary').textContent = statuses.visited.size+' visited · including territories';
     tabs.forEach(t => t.setAttribute('aria-pressed',String(t.textContent===filter)));
     const query = normal($('region-search').value.trim());
-    const allowed = new Set(codes(current, toggle.checked || !total));
+    const allowed = new Set(codes(current, allVisits || toggle.checked || !total));
     const items = [];
     for(const [code,name] of catalog) {
       if(!allowed.has(code)) continue;
@@ -118,10 +123,11 @@
   $('region-search').oninput = renderList;
   $('region-map').onclick = () => {
     sheet.close();
+    window.placesAtlas.switchView("map");
     window.placesProgress.explore(current);
     $('atlas-progress').scrollIntoView({block:'start'});
   };
-  $('world-total').onclick = $('world-ring').onclick = () => openList('World');
+  $('world-total').onclick = $('world-rate').onclick = () => openList('World');
   toggle.onchange = () => {
     try {localStorage.setItem('places-extras',toggle.checked?'yes':'no');} catch {}
     render();

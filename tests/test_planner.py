@@ -33,13 +33,14 @@ def test_plans_need_dates_wishlist_stays_off_calendar(client):
     assert client.get('/api/calendar/2028').json['days']=={}
 
 
-def test_map_asset_is_bundled_and_home_defaults_to_map(client):
+def test_map_asset_is_bundled_and_home_defaults_to_passport(client):
     import xml.etree.ElementTree as ET
     svg=client.get('/static/places-world.svg')
     assert svg.status_code==200
     codes={p.attrib['data-code'] for p in ET.fromstring(svg.data)}
     assert {'GE','GB','TR'} <= codes
     home=client.get('/').data
-    assert b'id="map-view" class="view active"' in home
+    assert b'id="passport-view" class="view" aria-label="Passport"' in home
+    assert b'id="map-view" class="view" aria-labelledby="atlas-title" hidden' in home
     assert b'id="calendar-view" class="view" hidden' in home
     assert b'planner-month' in home and b'planner-year' in home

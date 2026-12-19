@@ -135,6 +135,7 @@
   function progress(){ window.placesProgress.updateMap(); }
   window.placesProgress.explore = exploreRegion;
   window.placesProgress.openCountry = code => {
+    window.placesAtlas.switchView("map");
     select(code);
     panel.scrollIntoView({block:'start'});
   };
@@ -172,6 +173,7 @@
   $('zoom-in').onclick=()=>zoom(.65);$('zoom-out').onclick=()=>zoom(1.5);$('zoom-reset').onclick=()=>exploreRegion('World');
   window.addEventListener('places:changed',()=>{paintMap();progress();if(selected)select(selected,false);});
   Promise.all([req('/static/globe-countries.json'),req('/static/atlas-countries.json')]).then(([world,data])=>{
+    window.placesPassport.load(world);
     metadata=data;features=world.features;countryAreas=Object.fromEntries(features.map(f=>[f.properties.code,d3.geoArea(f)]));
     $('world-map').innerHTML='<svg xmlns="http://www.w3.org/2000/svg" class="world-svg" role="group" aria-label="Interactive Earth globe"><defs><radialGradient id="ocean-light" cx="32%" cy="26%" r="80%"><stop stop-color="#28697b"/><stop offset=".65" stop-color="#102f4d"/><stop offset="1" stop-color="#051727"/></radialGradient><radialGradient id="earth-shadow" cx="32%" cy="25%" r="80%"><stop offset=".5" stop-color="#04192c" stop-opacity="0"/><stop offset="1" stop-color="#04192c" stop-opacity=".55"/></radialGradient></defs><circle id="globe-ocean" fill="url(#ocean-light)"/><path id="globe-grid" fill="none" stroke="#ffffff" stroke-opacity=".15"/><g id="globe-land"></g><circle id="globe-shade" fill="url(#earth-shadow)" pointer-events="none"/><g id="label-leaders" pointer-events="none"></g></svg>';
     svg=$('world-map').querySelector('svg');$('world-map').append(overlay);

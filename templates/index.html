@@ -6,9 +6,10 @@
   <title>Places</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='places.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='suite.css', v='20260924') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='progress.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='progress.css', v='p2') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='passport.css', v='p2') }}">
 </head>
-<body>
+<body class="show-passport">
   <main class="shell" data-api="{{ url_for('list_places') }}" data-current-year="{{ current_year }}">
     <header class="hero">
       <h1>Places<span>.</span></h1>
@@ -16,34 +17,64 @@
     </header>
 
     <nav class="view-tabs" aria-label="Places views">
-      <button class="active" data-view="map" aria-pressed="true">Map</button>
-      <button data-view="calendar" aria-pressed="false">Planner</button>
-      <button data-view="journal" aria-pressed="false">Journal</button>
+      <button data-view="map" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>Map</button>
+      <button data-view="passport" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6Q8 2 2 4v16q6-2 10 2 4-4 10-2V4Q16 2 12 6v16M15 9l4-1M15 13l4-1M15 17l4-1"/></svg>Passport</button>
+      <button id="browse-all"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-2 6-6 2 2-6z"/></svg>Explore</button>
+      <button data-view="calendar" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</button>
+      <button data-view="journal" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h15v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M3 17h17M8 3v14M12 8h5M12 12h4"/></svg>Journal</button>
     </nav>
-
     <p id="app-message" role="status" aria-live="polite"></p>
-    <section id="map-view" class="view active" aria-labelledby="atlas-title">
-      <section class="passport" aria-label="World progress">
-        <div class="passport-top">
-          <button id="world-total"><span id="unit">Countries visited</span>
-            <span class="fraction"><strong id="countries-total">–</strong> / <span id="denominator">195</span> ›</span>
-          </button>
-          <button id="world-ring" aria-label="Browse world progress"><b id="world-percent">–</b></button>
-        </div>
-        <div class="travel-totals">
-          <div><b id="continents-total">–</b>Continents</div>
-          <div><b id="days-total">–</b>Travel days</div>
-          <div><b id="trips-total">–</b>Visits</div>
-          <div><b id="wishlist-total">–</b>Wishlist</div>
-        </div>
+    <section id="passport-view" class="view" aria-label="Passport">
+      <div class="pass-head">
+        <button id="profile" aria-label="Passport settings">P</button>
+        <h1>Passport</h1>
+        <button id="share-passport" aria-label="Share passport map" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9H4v13h16V9h-4M12 15V2M7 7l5-5 5 5"/></svg></button>
+      </div>
+      <button id="pass-map" aria-label="Open interactive map"><svg viewBox="0 0 720 465" aria-hidden="true"></svg></button>
+      <div id="slides">
+        <section class="pass-card">
+          <div class="pass-title"><h2>In total</h2><button id="configure" aria-label="Counting settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4l.6 2.6 2 .9 2.4-1.2 2 3.4-2 2v2.6l2 2-2 3.4-2.4-1.2-2 .9L14 21h-4l-.6-2.6-2-.9L5 18.7l-2-3.4 2-2v-2.6l-2-2L5 5.3l2.4 1.2 2-.9zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></button></div>
+          <div class="pass-stats">
+            <button id="world-total"><b><strong id="countries-total">–</strong> / <span id="denominator">195</span></b><span id="unit">countries</span></button>
+            <button id="world-rate"><b><strong id="world-percent">–</strong></b><span>of the world</span></button>
+          </div>
+          <div class="pass-track"><div id="pass-fill"></div></div>
+          <button id="basis">Based on 195 countries ⓘ</button>
+        </section>
+        <section class="pass-card">
+          <h2>Continents</h2>
+          <button id="reach"><b id="continents-total"></b><span>continents visited</span></button>
+          <div class="pass-track"><div id="reach-fill"></div></div>
+          <button id="breakdown">See continent progress ↓</button>
+        </section>
+        <section class="pass-card">
+          <h2>My travels</h2>
+          <div class="pass-stats"><button id="show-days"><b id="days-total">–</b>Travel days</button><button id="show-visits"><b id="trips-total">–</b>Visits</button></div>
+          <button id="show-wishes">Wishlist · <span id="wishlist-total">–</span> ›</button>
+        </section>
+      </div>
+      <div id="pass-dots"><button aria-label="World totals" aria-pressed="true"></button><button aria-label="Continent totals"></button><button aria-label="Travel totals"></button></div>
+      <section class="pass-card" id="my-places">
+        <button id="my-list"><span>My countries<small>and territories</small></span><span>›</span></button>
+        <div id="flag-list"></div>
+        <button id="all-visits">See all visits</button>
       </section>
-      <div class="region-heading"><h2>Continents</h2><a href="#atlas-title">View map ↓</a></div>
+      <div class="region-heading"><h2>Continents</h2><button id="to-map">View map ›</button></div>
       <div id="region-list"></div>
-      <details class="count-options">
-        <summary id="count-label">Counting 195 countries</summary>
+      <button id="pass-add">＋ Add a place</button>
+    </section>
+    <dialog id="pass-settings">
+      <div class="dialog-head"><h2>Passport settings</h2><button class="icon" id="close-settings" aria-label="Close settings">✕</button></div>
+      <label>Initials<input id="initials" maxlength="2" placeholder="P" autocomplete="off"></label>
+      <div class="count-options">
+        <h3 id="count-label">Counting 195 countries</h3>
         <label><input type="checkbox" id="include-extras"> Include territories and other places</label>
-        <p>Count each visited country once, including the 193 UN members, Palestine and Vatican City. Russia counts in Europe and Türkiye in Asia. Planned trips and wishes stay separate. Continent visits always include territories and Antarctica.</p>
-      </details>
+        <p>Each visited country counts once. The default includes 193 UN members, Palestine and Vatican City. Russia counts in Europe and Türkiye in Asia. Continent visits include territories and Antarctica.</p>
+        <p>Sharing includes the world map and totals only. Dates, notes and photos stay private.</p>
+      </div>
+      <button class="primary" id="settings-done">Done</button>
+    </dialog>
+    <section id="map-view" class="view" aria-labelledby="atlas-title" hidden>
       <div class="atlas-heading"><h2 id="atlas-title">Travel map</h2><button id="plan-trip" class="primary">＋ Plan a trip</button></div>
       <div class="map-legend"><span class="visited-key">● Visited</span><span class="planned-key">● Planned</span><span class="wishlist-key">● Wishlist</span></div>
       <div class="atlas-toolbar">
@@ -121,9 +152,10 @@
   </dialog>
 
   <script id="countries-data" type="application/json">{{ countries|tojson }}</script>
-  <script src="{{ url_for('static', filename='places.js', v='progress1') }}" defer></script>
+  <script src="{{ url_for('static', filename='places.js', v='p2') }}" defer></script>
   <script src="{{ url_for('static', filename='vendor/d3.min.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='progress.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='atlas.js', v='progress1') }}" defer></script>
+  <script src="{{ url_for('static', filename='progress.js', v='p2') }}" defer></script>
+  <script src="{{ url_for('static', filename='passport.js', v='p2') }}" defer></script>
+  <script src="{{ url_for('static', filename='atlas.js', v='p2') }}" defer></script>
 </body>
 </html>

@@ -23,6 +23,7 @@ def test_map_and_date_range_planner(tmp_path,monkeypatch,width):
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             page.goto(f'http://127.0.0.1:{server.server_port}')
             expect=playwright.expect
+            page.locator('[data-view=map]').click()
             expect(page.locator('#map-view')).to_be_visible()
             expect(page.locator('#calendar-view')).to_be_hidden()
             globe=page.locator('.world-svg')
@@ -179,6 +180,7 @@ def test_flat_map_shares_records_and_remembers_view(tmp_path, monkeypatch, width
             page.on('pageerror', lambda error: errors.append(str(error)))
             url = f'http://127.0.0.1:{server.server_port}'
             page.goto(url)
+            page.locator('[data-view=map]').click()
             expect = playwright.expect
             svg = page.locator('.world-svg')
             expect(svg).to_have_attribute('data-view', 'globe')
@@ -232,6 +234,7 @@ def test_flat_map_shares_records_and_remembers_view(tmp_path, monkeypatch, width
             expect(svg).to_have_attribute('data-zoom', '1.000')
             expect(svg).to_have_attribute('data-pan', '0,0')
             page.reload()
+            page.locator('[data-view=map]').click()
             expect(svg).to_have_attribute('data-view', 'flat')
             expect(page.locator('#countries-total')).to_have_text('1')
             page.locator('#atlas-search').fill('JP')
@@ -243,6 +246,7 @@ def test_flat_map_shares_records_and_remembers_view(tmp_path, monkeypatch, width
             # Preference failures must not prevent either map from rendering.
             page.add_init_script("Storage.prototype.getItem = function(){throw new Error('blocked')}; Storage.prototype.setItem = function(){throw new Error('blocked')};")
             page.reload()
+            page.locator('[data-view=map]').click()
             expect(svg).to_have_attribute('data-view', 'globe')
             page.get_by_role('button', name='Flat map', exact=True).click()
             expect(svg).to_have_attribute('data-view', 'flat')
@@ -288,13 +292,22 @@ def test_progress_keeps_existing_journal(tmp_path, monkeypatch):
             if folder:
                 Path(folder).mkdir(parents=True, exist_ok=True)
                 page.screenshot(path=str(Path(folder)/'progress.png'))
+            expect(page.locator('#pass-map path[fill="#ff8b0b"]')).to_have_count(4)
+            expect(page.locator('#flag-list button')).to_have_count(4)
+            with page.expect_download() as export:
+                page.locator('#share-passport').click()
+            assert export.value.path().read_bytes().startswith(b'\x89PNG')
+            page.locator('#pass-dots button').last.click()
+            expect(page.locator('#show-days')).to_be_in_viewport()
+            page.locator('#pass-dots button').first.click()
+            expect(page.locator('#world-total')).to_be_in_viewport()
             europe.click()
             page.locator('#region-tabs').get_by_text('Left').click()
             expect(page.locator('.place-choice')).to_have_count(42)
             page.locator('#region-tabs').get_by_text('Wishlist').click()
             expect(page.locator('.place-choice')).to_contain_text('Poland')
             page.locator('#region-close').click()
-            page.locator('.count-options summary').click()
+            page.locator('#configure').click()
             page.locator('#include-extras').check()
             page.reload()
             expect(page.locator('#denominator')).to_have_text('250')
