@@ -6,15 +6,12 @@
   <title>Places</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='places.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='suite.css', v='20260924') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='progress.css') }}">
 </head>
 <body>
   <main class="shell" data-api="{{ url_for('list_places') }}" data-current-year="{{ current_year }}">
     <header class="hero">
-      <div>
-        <p class="kicker">YOUR PERSONAL ATLAS</p>
-        <h1>Places<span>.</span></h1>
-        <p class="intro">Your world, your memories, your next adventure.</p>
-      </div>
+      <h1>Places<span>.</span></h1>
       <button id="add-place" class="primary">＋ Add a place</button>
     </header>
 
@@ -26,13 +23,28 @@
 
     <p id="app-message" role="status" aria-live="polite"></p>
     <section id="map-view" class="view active" aria-labelledby="atlas-title">
-      <div class="stats" aria-label="Travel totals">
-        <div><strong id="countries-total">0</strong><span>countries visited</span></div>
-        <div><strong id="days-total">0</strong><span>travel days</span></div>
-        <div><strong id="trips-total">0</strong><span>visited entries</span></div>
-        <div><strong id="wishlist-total">0</strong><span>wishlist entries</span></div>
-      </div>
-      <div class="atlas-heading"><div><p class="kicker">THE BIG PICTURE</p><h2 id="atlas-title">Your world, unfolding.</h2></div><button id="plan-trip" class="primary">＋ Plan a trip</button></div>
+      <section class="passport" aria-label="World progress">
+        <div class="passport-top">
+          <button id="world-total"><span id="unit">Countries visited</span>
+            <span class="fraction"><strong id="countries-total">–</strong> / <span id="denominator">195</span> ›</span>
+          </button>
+          <button id="world-ring" aria-label="Browse world progress"><b id="world-percent">–</b></button>
+        </div>
+        <div class="travel-totals">
+          <div><b id="continents-total">–</b>Continents</div>
+          <div><b id="days-total">–</b>Travel days</div>
+          <div><b id="trips-total">–</b>Visits</div>
+          <div><b id="wishlist-total">–</b>Wishlist</div>
+        </div>
+      </section>
+      <div class="region-heading"><h2>Continents</h2><a href="#atlas-title">View map ↓</a></div>
+      <div id="region-list"></div>
+      <details class="count-options">
+        <summary id="count-label">Counting 195 countries</summary>
+        <label><input type="checkbox" id="include-extras"> Include territories and other places</label>
+        <p>Count each visited country once, including the 193 UN members, Palestine and Vatican City. Russia counts in Europe and Türkiye in Asia. Planned trips and wishes stay separate. Continent visits always include territories and Antarctica.</p>
+      </details>
+      <div class="atlas-heading"><h2 id="atlas-title">Travel map</h2><button id="plan-trip" class="primary">＋ Plan a trip</button></div>
       <div class="map-legend"><span class="visited-key">● Visited</span><span class="planned-key">● Planned</span><span class="wishlist-key">● Wishlist</span></div>
       <div class="atlas-toolbar">
         <label>Find a country<input id="atlas-search" type="search" placeholder="Search countries…" autocomplete="off"></label>
@@ -82,6 +94,15 @@
     </section>
   </main>
 
+  <dialog id="region-sheet" aria-labelledby="region-title">
+    <div class="dialog-head"><h2 id="region-title"></h2><button id="region-close" class="icon" aria-label="Close country list">✕</button></div>
+    <div id="region-summary"></div>
+    <div id="region-tabs"><button>All</button><button>Visited</button><button>Left</button><button>Planned</button><button>Wishlist</button></div>
+    <input type="search" id="region-search" placeholder="Search countries and territories" aria-label="Search this list">
+    <div id="region-items"></div>
+    <button class="primary" id="region-map">Show on map</button>
+  </dialog>
+
   <dialog id="place-dialog" aria-labelledby="dialog-title">
     <form id="place-form">
       <div class="dialog-head"><div><p class="kicker">MAKE A LITTLE HISTORY</p><h2 id="dialog-title">Add a place</h2></div><button type="button" id="close-dialog" aria-label="Close place editor" class="icon">✕</button></div>
@@ -100,8 +121,9 @@
   </dialog>
 
   <script id="countries-data" type="application/json">{{ countries|tojson }}</script>
-  <script src="{{ url_for('static', filename='places.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='places.js', v='progress1') }}" defer></script>
   <script src="{{ url_for('static', filename='vendor/d3.min.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='atlas.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='progress.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='atlas.js', v='progress1') }}" defer></script>
 </body>
 </html>

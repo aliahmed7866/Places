@@ -1,0 +1,64 @@
+:root{--paper:#f5f7f1;--green:#106253;--ink:#163e37;--muted:#526961}
+.shell{max-width:1080px;padding-top:18px}
+.hero{align-items:center}.hero h1{font:750 36px/1.1 system-ui;letter-spacing:-1.8px}
+.hero .primary{margin:0;min-height:46px}
+.view-tabs{margin:16px 0;display:flex;width:100%;gap:4px;padding:4px}
+.view-tabs button{flex:1;padding:8px 4px;border-radius:12px;font-weight:650}
+#map-view{background:none;padding:0;border:none}
+.passport{background:linear-gradient(125deg,#073f40,#116352);border-radius:24px;color:#fff;padding:20px;max-width:100%}
+.passport-top,.region-heading,.travel-totals,.place-choice{display:flex;align-items:center;justify-content:space-between}
+.passport button{color:inherit;border:0;padding:0;background:none;text-align:left}
+#unit{display:block;font-size:15px;color:#d6ece2}
+.fraction{font-size:22px;color:#c7e7d6;font-weight:500}
+.fraction strong{font-size:clamp(40px,9vw,56px);color:white;letter-spacing:-1px}
+#world-ring{width:92px;height:92px;background:conic-gradient(#c4f793 var(--pct,0%),#ffffff2a 0);border-radius:50%;display:grid;place-items:center}
+#world-ring b{display:grid;place-items:center;background:#0e544a;width:78px;height:78px;border-radius:50%;font-size:21px;color:#cdffa0}
+.travel-totals{border-top:1px solid #ffffff38;margin-top:16px;padding-top:14px;text-align:center}
+.travel-totals div{flex:1;font-size:12px;color:#cee7dc}
+.travel-totals div+div{border-left:1px solid #ffffff32}
+.travel-totals b{display:block;font-size:19px;color:white}
+.region-heading h2,#atlas-title{font:700 21px/1.25 system-ui;letter-spacing:-.6px;margin:18px 0 12px}
+.region-heading a{font-size:14px;font-weight:650;color:var(--green);padding:12px 0;text-decoration:none}
+#region-list{background:white;border:1px solid #dbe5db;border-radius:20px;overflow:hidden;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.region-row{display:grid;align-items:center;gap:8px;grid-template-columns:1fr auto auto;background:white;border:none;color:var(--ink);text-align:left;padding:14px 16px;box-shadow:0 0 0 1px #e8eee7;min-height:56px}
+.region-row span{font-size:14px;font-weight:650;color:#116652;font-variant-numeric:tabular-nums}
+.region-row i{grid-column:3;grid-row:1/3;font:22px system-ui;color:#557c70}
+.region-track{grid-column:1/3;background:#e8efea;border-radius:8px;height:6px;overflow:hidden}
+.region-track div{height:100%;background:#159377;border-radius:8px}
+.region-row:active,.place-choice button:active{background:#ebf6ef}
+.count-options{font-size:14px;color:var(--muted);margin-bottom:12px}
+.count-options summary{padding:15px 0;cursor:pointer}
+.count-options label{display:flex;align-items:center;gap:10px}
+#include-extras{width:22px;height:22px;margin:0;accent-color:var(--green)}
+#atlas-progress{font-weight:700;color:var(--green)}
+#region-sheet{width:min(540px,100%);max-width:100%;max-height:90vh;max-height:90dvh;padding:18px;border:none;color:var(--ink);background:#f9fbf6}
+#region-sheet[open]{display:flex;flex-direction:column;gap:12px}
+#region-sheet>*{flex:none}#region-sheet #region-items{flex:1 1 auto;min-height:65px;overflow:auto;overscroll-behavior:contain}
+#region-title{font:700 23px system-ui;margin:0}
+#region-summary{color:var(--green);font-weight:650}
+#region-tabs{display:flex;gap:4px}
+#region-tabs button,.place-choice button{color:var(--ink);border:none;background:transparent;min-height:46px}
+#region-tabs button{flex:auto;background:#e7eee5;padding:4px;font-size:14px;border-radius:12px}
+#region-tabs button[aria-pressed=true]{background:var(--green);color:white}
+#region-search{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)}
+.place-choice{border-bottom:1px solid var(--line);padding:5px 0}
+.place-choice button:first-child{text-align:left;flex:1;font-size:16px}
+.place-choice button:last-child{font-size:20px;background:#e4f1e8;border-radius:14px;width:46px}
+.place-choice small{display:block;color:var(--green);font-weight:600;margin-top:4px}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:700px){
+ .shell{padding:14px 12px calc(92px + env(safe-area-inset-bottom))}
+ .view-tabs{position:fixed;bottom:0;left:0;z-index:30;margin:0;border-radius:18px 18px 0 0;background:white;padding:7px 10px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -6px 22px #163e370c}
+ .hero{margin-bottom:14px}.hero h1{font-size:31px}
+ #region-list{grid-template-columns:1fr}
+ #region-sheet{margin:auto auto 0;border-radius:24px 24px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+ .passport{padding:16px}.travel-totals div{font-size:11px}
+ .region-row{padding:12px 14px}
+ .view{padding:14px}
+}
+@media(max-width:370px){
+ .region-row{font-size:14px;gap:6px;padding:12px 10px}
+ .region-row span,#region-tabs button{font-size:12px}
+ .travel-totals div{font-size:10px}
+ .travel-totals b{font-size:17px}
+}

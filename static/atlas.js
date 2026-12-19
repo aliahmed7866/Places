@@ -132,13 +132,18 @@
 
   }
   function zoom(factor){const before=magnification;magnification=Math.max(1,Math.min(14,magnification/factor));if(view==='flat')flatPan=flatPan.map(v=>v*magnification/before);draw();}
-  function progress(){const region=$('atlas-region').value,codes=Object.keys(metadata).filter(c=>region==='World'||metadata[c].continent===region);const visited=new Set(records().filter(r=>r.status==='visited').map(r=>r.country));const count=codes.filter(c=>visited.has(c)).length;$('atlas-progress').textContent=`${region} · ${count} of ${codes.length} mapped countries & territories visited · ${codes.length?Math.round(count/codes.length*100):0}%`;}
+  function progress(){ window.placesProgress.updateMap(); }
+  window.placesProgress.explore = exploreRegion;
+  window.placesProgress.openCountry = code => {
+    select(code);
+    panel.scrollIntoView({block:'start'});
+  };
   function focusCountry(code){const c=metadata[code];if(!c)return;magnification=Math.max(1.5,Math.min(10,500/Math.max(20,c.bounds[2],c.bounds[3])));if(view==='flat')centerFlat(anchor(c));else rotation=[180-c.label[0]/2.5,c.label[1]/2.5-90,0];draw();}
   function button(text,handler,cls=''){const b=node('button',text,cls);b.type='button';b.onclick=handler;return b;}
   async function select(code,focus=true){
     selected=code;$('map-caption').textContent=catalog.get(code)||code;const token=++requestId;if(focus)focusCountry(code);draw();
     svg?.querySelectorAll('path[data-code]').forEach(p=>p.classList.toggle('selected',p.dataset.code===code));
-    panel.replaceChildren(node('p',metadata[code]?.continent||'EXPLORE','kicker'),node('h2',`${flag(code)} ${catalog.get(code)||code}`));
+    panel.replaceChildren(node('p',window.placesProgress.regionOf(code)||'EXPLORE','kicker'),node('h2',`${flag(code)} ${catalog.get(code)||code}`));
     const rows=records().filter(r=>r.country===code);
     panel.append(node('p',`${rows.filter(r=>r.status==='visited').length} visited · ${rows.filter(r=>r.status==='planned').length} planned · ${rows.filter(r=>r.status==='wishlist').length} wishlist`));
     const actions=node('div','','country-actions');actions.append(button('＋ Add a place',()=>showEditor(null,{country:code}),'primary'),button('Plan a trip',()=>showEditor(null,{country:code,status:'planned'})));panel.append(actions);

@@ -80,7 +80,6 @@
   }
   function recordsChanged() {
     const visited=records.filter(r=>r.status==='visited');
-    $('countries-total').textContent=new Set(visited.map(r=>r.country)).size;
     $('days-total').textContent=travelDays(visited);$('trips-total').textContent=visited.length;
     $('wishlist-total').textContent=records.filter(r=>r.status==='wishlist').length;
     paintMap();
@@ -163,7 +162,7 @@
   };
   $('search').oninput=renderJournal;
   document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderJournal();});
-  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
+  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{switchView(b.dataset.view);window.scrollTo(0,0);});
   form.onsubmit=async e=>{
     e.preventDefault();$('save-place').disabled=true;$('form-error').textContent='';
     try {

@@ -251,3 +251,64 @@ def test_flat_map_shares_records_and_remembers_view(tmp_path, monkeypatch, width
     finally:
         server.shutdown()
         worker.join(timeout=5)
+
+
+def test_progress_keeps_existing_journal(tmp_path, monkeypatch):
+    from werkzeug.serving import make_server
+    monkeypatch.setenv('PLACES_DB_PATH', str(tmp_path/'filled.sqlite3'))
+    import app
+    app = importlib.reload(app)
+    client = app.app.test_client()
+    for country, place, status in [
+        ('GB','London','visited'), ('GB','Bristol','visited'),
+        ('FR','Paris','visited'), ('JP','Tokyo','visited'),
+        ('GI','Gibraltar','visited'), ('PL','Warsaw','wishlist'),
+        ('US','Miami','planned'),
+    ]:
+        entry = dict(country=country, place=place, status=status, notes='Keep this')
+        if status != 'wishlist':
+            entry.update(start_date='2026-05-01', end_date='2026-05-03')
+        assert client.post('/api/places', json=entry).status_code == 201
+    before = client.get('/api/export').json
+    server = make_server('127.0.0.1', 0, app.app, threaded=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with playwright.sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page(viewport={'width':390,'height':844})
+            page.set_default_timeout(5000)
+            page.goto(f'http://127.0.0.1:{server.server_port}')
+            expect = playwright.expect
+            expect(page.locator('#world-percent')).to_have_text('1.5%')
+            expect(page.locator('#days-total')).to_have_text('3')
+            expect(page.locator('#continents-total')).to_have_text('2 / 7')
+            europe = page.locator('.region-row').first
+            expect(europe).to_contain_text('2 / 44 · 4.5%')
+            folder = os.environ.get('BROWSER_ARTIFACT_DIR')
+            if folder:
+                Path(folder).mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=str(Path(folder)/'progress.png'))
+            europe.click()
+            page.locator('#region-tabs').get_by_text('Left').click()
+            expect(page.locator('.place-choice')).to_have_count(42)
+            page.locator('#region-tabs').get_by_text('Wishlist').click()
+            expect(page.locator('.place-choice')).to_contain_text('Poland')
+            page.locator('#region-close').click()
+            page.locator('.count-options summary').click()
+            page.locator('#include-extras').check()
+            page.reload()
+            expect(page.locator('#denominator')).to_have_text('250')
+            expect(page.locator('#countries-total')).to_have_text('4')
+            page.set_viewport_size({'width':320,'height':740})
+            page.locator('#world-total').click()
+            expect(page.locator('.place-choice')).to_have_count(len(app.COUNTRIES))
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            page.locator('#region-search').fill('Bulgaria')
+            page.locator('.place-choice button').last.click()
+            expect(page.locator('select[name=country]')).to_have_value('BG')
+            assert client.get('/api/export').json == before
+            page.locator('#save-place').click()
+            expect(page.locator('#countries-total')).to_have_text('5')
+            browser.close()
+    finally:
+        server.shutdown()
