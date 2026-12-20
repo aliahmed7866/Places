@@ -325,3 +325,60 @@ def test_progress_keeps_existing_journal(tmp_path, monkeypatch):
             browser.close()
     finally:
         server.shutdown()
+
+
+def test_journey_controls(tmp_path, monkeypatch):
+    from werkzeug.serving import make_server
+    monkeypatch.setenv('PLACES_DB_PATH', str(tmp_path / 'journey.sqlite3'))
+    import app
+    app = importlib.reload(app)
+    client = app.app.test_client()
+    for code, place, status, start, end in [
+        ('FR', 'Lyon', 'visited', '2024-12-31', '2025-01-01'),
+        ('FR', 'Orléans', 'visited', '2025-08-12', '2025-08-14'),
+        ('GR', 'Athens', 'planned', '2099-12-30', '2100-01-04'),
+        ('IT', 'Rome', 'wishlist', '', ''),
+    ]:
+        assert client.post('/api/places', json=dict(country=code, place=place,
+            status=status, start_date=start, end_date=end)).status_code == 201
+    before = client.get('/api/export').json
+    server = make_server('127.0.0.1', 0, app.app, threaded=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with playwright.sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page(viewport={'width':320,'height':720}, has_touch=True)
+            page.set_default_timeout(5000)
+            expect = playwright.expect
+            page.goto(f'http://127.0.0.1:{server.server_port}')
+            expect(page.locator('#next-trip')).to_contain_text('Athens')
+            page.locator('#next-trip button').tap()
+            expect(page.locator('input[name=place]')).to_have_value('Athens')
+            page.locator('#close-dialog').tap()
+            page.locator('[data-view=journal]').tap()
+            page.locator('#journal-year').select_option('2025')
+            expect(page.locator('#cards .card')).to_have_count(2)
+            page.locator('#journal-sort').select_option('old')
+            expect(page.locator('#cards h3').first).to_have_text('Lyon')
+            page.locator('#search').fill('orleans france')
+            expect(page.locator('#cards .card')).to_have_count(1)
+            page.locator('#clear-journal').tap()
+            expect(page.locator('#cards .card')).to_have_count(4)
+            page.locator('[data-view=calendar]').tap()
+            page.locator('#planner-year').fill('2100')
+            page.locator('#planner-year').press('Tab')
+            page.locator('#planner-month').select_option('0')
+            expect(page.locator('#agenda-items button')).to_have_count(1)
+            expect(page.locator('#agenda-items')).to_contain_text('Athens')
+            page.locator('#agenda-items button').tap()
+            expect(page.locator('select[name=country]')).to_have_value('GR')
+            page.locator('#close-dialog').tap()
+            page.locator('#today').tap()
+            expect(page.locator('[aria-current=date]')).to_have_count(1)
+            for view in ['map','journal','calendar','passport']:
+                page.locator('[data-view='+view+']').tap()
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            assert client.get('/api/export').json == before
+            browser.close()
+    finally:
+        server.shutdown()

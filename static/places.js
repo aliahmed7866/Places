@@ -37,6 +37,8 @@
     return total+(start===null?0:(end-start)/86400000+1);
   }
   function switchView(view) {
+    $('page-title').textContent={passport:'Passport',calendar:'Planner',journal:'Journal',map:'Map'}[view];
+    $('share-passport').hidden=view!=='passport';
     document.body.classList.toggle('show-passport',view==='passport');
     document.querySelectorAll('[data-view]').forEach(b=>{
       const active=b.dataset.view===view;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
@@ -85,20 +87,66 @@
     $('wishlist-total').textContent=records.filter(r=>r.status==='wishlist').length;
     paintMap();
     window.dispatchEvent(new Event("places:changed"));
+    if(!$('calendar-view').hidden)renderCalendar();
+    refreshYears();
     renderJournal();
+    const now=localDate(new Date());
+    const next=records.filter(r=>r.status==='planned'&&r.start_date&&(r.end_date||r.start_date)>=now)
+      .sort((a,b)=>a.start_date.localeCompare(b.start_date))[0];
+    const host=$('next-trip');
+    host.replaceChildren();host.hidden=!next;
+    if(next) host.append(tripRow(next,next.start_date<=now?'In progress':'Up next'));
+  }
+  const dateRange = r => r.start_date ? fmt(r.start_date)+(r.end_date&&r.end_date!==r.start_date?' – '+fmt(r.end_date):'') : 'Undated';
+  function tripRow(r,caption) {
+    const row=node('button','','trip-row '+r.status);
+    const text=node('span');
+    text.append(node('small',caption),node('strong',r.place?r.place+' · '+catalog.get(r.country):catalog.get(r.country)),node('span',dateRange(r)));
+    row.append(node('span',flag(r.country),'trip-flag'),text,node('span','›'));
+    row.onclick=()=>showEditor(r);
+    return row;
+  }
+  function refreshYears(){
+    const years=new Set(),select=$('journal-year'),old=select.value;
+    for(const r of records) {
+      if(!r.start_date){years.add('undated');continue;}
+      for(let y=+r.start_date.slice(0,4);y<=+(r.end_date||r.start_date).slice(0,4);y++) years.add(String(y));
+    }
+    select.replaceChildren(new Option('All years',''));
+    for(const y of [...years].filter(v=>v!=='undated').sort().reverse()) select.add(new Option(y,y));
+    if(years.has('undated'))select.add(new Option('Undated','undated'));
+    select.value=years.has(old)?old:'';
   }
   function renderJournal() {
-    const q=$('search').value.trim().toLowerCase();
-    const shown=records.filter(r=>(filter==='all'||r.status===filter)&&`${catalog.get(r.country)||r.country} ${r.place} ${r.notes}`.toLowerCase().includes(q));
+    const normalize=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    const terms=normalize($('search').value.trim()).split(/\s+/);
+    const selected=$('journal-year').value, order=$('journal-sort').value;
+    const shown=records.filter(r=>{
+      if(filter!=='all'&&r.status!==filter)return false;
+      if(selected==='undated'&&r.start_date)return false;
+      if(selected&&selected!=='undated'&&(!r.start_date||r.start_date>selected+'-12-31'||(r.end_date||r.start_date)<selected+'-01-01'))return false;
+      const text=normalize([catalog.get(r.country),r.country,r.place,r.notes,r.start_date,r.end_date].join(' '));
+      return terms.every(term=>text.includes(term));
+    });
+    shown.sort((a,b)=>{
+      if(order==='country')return catalog.get(a.country).localeCompare(catalog.get(b.country))||b.id-a.id;
+      if(order==='added')return b.id-a.id;
+      if(Boolean(a.start_date)!==Boolean(b.start_date))return a.start_date?-1:1;
+      return (order==='old'?1:-1)*(a.start_date||'').localeCompare(b.start_date||'')||b.id-a.id;
+    });
+    const distinct=new Set(shown.map(r=>r.country)).size;
+    $('journal-stats').textContent=distinct+' '+(distinct===1?'destination':'destinations');
     $('journal-count').textContent = shown.length + (shown.length === 1 ? ' place' : ' places');
-    $('clear-journal').hidden = !q && filter === 'all';
+    $('clear-journal').hidden = !$('search').value && !selected && order==='recent' && filter === 'all';
     const cards=$('cards');cards.replaceChildren();
     if(!shown.length)cards.append(node('div',records.length?'No matching places.':'Add your first place from the map or plan a trip.','empty'));
     for(const r of shown) {
       const b=node('button','',`card ${r.status}`);b.type='button';
-      b.append(node('span',`${flag(r.country)} ${catalog.get(r.country)||r.country}`,'country'),node('h3',r.place||catalog.get(r.country)||r.country));
+      const name=catalog.get(r.country)||r.country;
+      const subtitle=r.place && name!==r.place ? name : window.placesProgress?.regionOf(r.country)||r.country;
+      b.append(node('span',`${flag(r.country)} ${subtitle}`,'country'),node('h3',r.place||name));
       if(r.notes)b.append(node('p',r.notes));
-      const range=r.start_date?`${fmt(r.start_date)}${r.end_date&&r.end_date!==r.start_date?' – '+fmt(r.end_date):''}`:'No date';
+      const range=dateRange(r);
       const footer=node('footer');footer.append(node('span',labels[r.status]),node('span',range));b.append(footer);
       b.onclick=()=>showEditor(r);cards.append(b);
     }
@@ -131,15 +179,20 @@
   }
   async function renderCalendar() {
     const requestId=++calendarRequest, shownYear=year, shownMonth=month, showAll=overview;
-    $('calendar-year').textContent=shownYear;$('planner-year').value=shownYear;$('planner-month').value=shownMonth;
+    $('planner-year').value=shownYear;$('planner-month').value=shownMonth;
     $('planner-month').hidden=showAll;$('calendar-mode').textContent=showAll?'Month view':'Year overview';
     $('calendar-mode').setAttribute('aria-pressed',String(showAll));
     $('prev-year').disabled=year===1900&&(showAll||month===0);$('next-year').disabled=year===2200&&(showAll||month===11);
+    $('agenda').hidden=true;
     try {
       const data=await req(`/api/calendar/${shownYear}`);if(requestId!==calendarRequest)return;
       const grid=$('year-grid');grid.replaceChildren();grid.classList.toggle('month-mode',!showAll);
       for(const m of showAll?Array.from({length:12},(_,i)=>i):[shownMonth])grid.append(monthMarkup(m,data.days,shownYear));
       const days=Object.entries(data.days).filter(([day])=>showAll||Number(day.slice(5,7))===shownMonth+1);
+      const ids=new Set(days.flatMap(([,items])=>items.map(r=>r.id)));
+      const trips=records.filter(r=>ids.has(r.id)).sort((a,b)=>a.start_date.localeCompare(b.start_date));
+      $('agenda-items').replaceChildren(...trips.map(r=>tripRow(r,labels[r.status])));
+      $('agenda').hidden=!trips.length;
       const count=status=>days.filter(([,entries])=>entries.some(v=>v.status===status)).length;
       $('calendar-summary').textContent=`${count('planned')} planned days · ${count('visited')} visited days · ${new Set(days.flatMap(([,entries])=>entries.map(v=>v.country))).size} countries`;
     } catch(err) {if(requestId===calendarRequest){$('year-grid').replaceChildren();$('calendar-summary').textContent=err.message;}}
@@ -156,29 +209,43 @@
   $('add-place').onclick=()=>showEditor();$('close-dialog').onclick=()=>dialog.close();field('status').onchange=toggleDates;
   $('add-plan').onclick=()=>showEditor(null,{status:'planned',start_date:localDate(new Date(year,month,1)),end_date:''});
   $('plan-trip').onclick=()=>{switchView('calendar');showEditor(null,{status:'planned',start_date:localDate(today)});};
+  function showJournal(status) {
+    switchView('journal');
+    $('search').value=''; $('journal-year').value=''; $('journal-sort').value='recent';
+    document.querySelector('[data-filter="'+status+'"]').click();
+    window.scrollTo(0,0);
+  }
   $('clear-journal').onclick = () => {
-    $('search').value = '';
+    $('search').value = ''; $('journal-year').value=''; $('journal-sort').value='recent';
     document.querySelector('[data-filter="all"]').click();
     $('search').focus();
   };
-  $('search').oninput=renderJournal;
+  $('journal-year').onchange=$('journal-sort').onchange=$('search').oninput=renderJournal;
+  $('today').onclick=()=>{const now=new Date();year=now.getFullYear();month=now.getMonth();overview=false;renderCalendar();};
   document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderJournal();});
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{switchView(b.dataset.view);window.scrollTo(0,0);});
+  let noticeTimeout;
+  function notice(text){
+    const message=$('app-message');
+    clearTimeout(noticeTimeout);
+    message.classList.add('toast');
+    message.textContent=text;
+    noticeTimeout=setTimeout(()=>{message.textContent='';message.classList.remove('toast');},2200);
+  }
   form.onsubmit=async e=>{
     e.preventDefault();$('save-place').disabled=true;$('form-error').textContent='';
     try {
       const result=await req(editing?`${api}/${editing}`:api,{method:editing?'PUT':'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});
       records=records.filter(r=>r.id!==result.id);records.unshift(result.place);
-      dialog.close();recordsChanged();$('app-message').textContent='Saved.';
-      if(!$('calendar-view').hidden)await renderCalendar();
+      dialog.close();recordsChanged();notice('Saved.');
     } catch(err){$('form-error').textContent=err.message;}finally{$('save-place').disabled=false;}
   };
   $('delete-place').onclick=async()=>{
     if(!confirm('Delete this place?'))return;$('delete-place').disabled=true;
-    try{await req(`${api}/${editing}`,{method:'DELETE'});records=records.filter(r=>r.id!==editing);dialog.close();recordsChanged();$('app-message').textContent='Deleted.';if(!$('calendar-view').hidden)await renderCalendar();}
+    try{await req(`${api}/${editing}`,{method:'DELETE'});records=records.filter(r=>r.id!==editing);dialog.close();recordsChanged();notice('Deleted.');}
     catch(err){$('form-error').textContent=err.message;}finally{$('delete-place').disabled=false;}
   };
-  window.placesAtlas = {switchView, catalog, flag, fmt, node, req, showEditor, records:()=>records, paintMap};
+  window.placesAtlas = {showJournal, switchView, catalog, flag, fmt, node, req, showEditor, records:()=>records, paintMap};
   switchView("passport");
   req(api).then(data=>{records=data.places;recordsChanged();}).catch(err=>{$('app-message').textContent=err.message;});
 })();

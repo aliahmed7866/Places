@@ -1,0 +1,198 @@
+/* Shared Places palette and controls */
+:root {
+  color-scheme:dark;
+  --paper:#131518;--card:#1e2127;--raised:#292d35;--line:#383d47;
+  --ink:#f6f5f0;--muted:#b2b9c5;--silver:var(--muted);
+  --green:#d6fb78;--lime:var(--green);--blue:#c1aaf8;--purple:#c1aaf8;
+  --orange:#ff9b3b;--soft:#262933;--focus-ring:var(--lime);
+}
+html,body,html:has(.show-passport),body.show-passport{background:var(--paper);color:var(--ink)}
+body,.shell button,.shell input,.shell select,.shell textarea,dialog{font-family:Inter,system-ui,sans-serif}
+body .shell,.show-passport .shell{max-width:1040px;padding:14px 16px calc(104px + env(safe-area-inset-bottom))}
+.show-passport .shell{max-width:660px}
+.shell .view,body #map-view{padding:0;background:none;border:none}
+.shell h2,.shell h3,dialog h2,.shell .year-picker strong{font-family:inherit;font-weight:720;letter-spacing:-.035em;color:var(--ink)}
+.shell .hero{display:flex;align-items:center;gap:12px;margin:0 auto 18px}
+.hero .brand{flex:1}
+.brand small,.kicker,.trip-row small{font-size:10px;line-height:1.3;letter-spacing:.15em;font-weight:750;color:var(--purple);text-transform:uppercase}
+.brand small{display:block;margin-bottom:2px}
+.hero .brand h1{margin:0;font:750 24px/1.1 system-ui;letter-spacing:-1px}
+.hero button,.hero #add-place{display:grid;place-items:center;width:44px;height:44px;padding:0;margin:0;border-radius:15px;border:none}
+#profile{background:linear-gradient(135deg,#cfb5ff,#9e82e3);color:#201b35;font-weight:850}
+#share-passport{background:var(--raised);color:var(--ink)}
+#share-passport svg{width:21px;height:21px}
+.hero #add-place{font-size:24px}
+body .primary,body .hero #add-place,#passport-view #pass-add,#pass-settings #settings-done,body #region-sheet #region-map{
+  background:var(--lime);color:#18200f;font-weight:720;border:0;border-radius:14px;min-height:44px
+}
+body .view-tabs{background:#1b1e24;border-top:1px solid #363a44;box-shadow:0 -10px 24px #080b101f}
+.view-tabs button{color:var(--muted);font-size:12px;line-height:1.25}
+.view-tabs button.active{color:var(--lime)}
+.view-tabs button.active svg{stroke-width:2.4}
+button:active{opacity:.8}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+#app-message,.show-passport #app-message{color:var(--lime);font-size:14px}
+.shell :is(input,select,textarea),dialog :is(input,select,textarea),#pass-settings #initials,body #region-sheet #region-search{
+  color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:13px;
+  min-width:0;min-height:46px;padding:11px 12px;font-size:16px;max-width:100%
+}
+input::placeholder,textarea::placeholder{color:#a9b0bf}
+label,.shell label,.shell .country-media label{color:var(--muted);font-weight:550}
+label span{color:var(--muted)}
+.shell .icon,dialog .icon,.year-picker button,.scene-head button,.journal-summary button,.day-entries button,.atlas-results button,#visible-countries button{
+  border:1px solid var(--line);background:var(--raised);color:var(--ink);font-weight:600;border-radius:12px;min-height:44px;min-width:44px
+}
+.shell .scene{display:block;overflow:hidden}
+.scene-head,#my-places{position:relative;isolation:isolate}
+.scene-head{min-height:112px;background:var(--card);display:flex;align-items:center;overflow:hidden;border-radius:20px;padding:16px;margin-bottom:16px}
+.scene-head .scene,#my-places .scene,.country-panel .scene{position:absolute;right:0;top:0;width:auto;height:100%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 42%)}
+.scene-head h2{font-size:21px;margin:0 0 8px}
+.scene-head p{margin:0;color:var(--muted);font-size:14px}
+.scene-head button{font-size:14px;padding:8px 12px;color:var(--lime)}
+#passport-view #pass-map{margin-top:4px;margin-bottom:15px}
+#pass-map path[fill="#cdcdcd"]{fill:#9596ab}
+#pass-map path{stroke:#181b25}
+#passport-view .pass-card,#passport-view #region-list,.shell .card,.trip-row,.shell .country-panel,.month,.visible-directory{
+  background:var(--card);border:1px solid #30343c;border-radius:20px;color:var(--ink)
+}
+#passport-view .pass-card{padding:16px 16px 8px}
+#passport-view #configure{color:var(--muted)}
+.pass-track,.region-track{background:#373c46}
+.pass-track{height:13px}
+#pass-dots button[aria-pressed=true]:after{background:var(--lime);width:18px;border-radius:9px}
+#pass-dots button:after{background:#515462}
+#passport-view #my-places{padding-top:0}
+#passport-view #my-list{min-height:90px;margin:0 0 6px}
+#my-places .scene{height:90px}
+#my-list>span+span{color:white;text-shadow:0 1px 6px #101420}
+#passport-view #flag-list button{border-bottom:1px solid var(--line);min-height:48px}
+#passport-view #flag-list button:after{content:'›';margin-left:auto;color:#999fab}
+#passport-view .region-row{border-color:var(--line)}
+#passport-view #all-visits,#passport-view #to-map,.export,.country-media a{color:var(--lime)}
+#next-trip{margin-bottom:14px}
+.trip-row,#passport-view .trip-row{display:flex;width:100%;align-items:center;gap:13px;text-align:left;border:1px solid var(--line);background:var(--card);padding:14px;border-radius:18px}
+.trip-row+.trip-row{margin-top:8px}
+.trip-flag{font-size:26px}
+.trip-row>span:nth-child(2){display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}
+.trip-row>span:nth-child(2)>span{font-size:13px;color:var(--muted)}
+.trip-row>span:last-child{font-size:22px;color:var(--purple)}
+.trip-row.visited small{color:var(--orange)}
+/* Map and country details */
+.atlas-heading,#map-view .map-legend,.atlas-toolbar,.map-options{margin:10px 0}
+#map-view .atlas-heading h2{margin:0}
+#map-view .map-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px}
+.visited-key{color:var(--orange)}.planned-key{color:var(--purple)}.wishlist-key{color:#66dbcb}
+#atlas-progress,.calendar-note,.calendar-summary,.journal-summary,.country-panel p,.month .dow,.country-entry span,.intro{color:var(--muted)}
+#atlas-progress{margin:12px 0;font-size:14px}
+.map-view-switch,.filters{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--card);border:1px solid var(--line);width:100%;margin:0}
+.map-view-switch button,.filters button{flex:1 1 auto;padding:8px 6px;font-size:14px;font-weight:620;color:var(--muted);border-radius:11px;min-height:42px}
+.map-view-switch button[aria-pressed=true],.filters button.active{background:#38432a;color:var(--lime)}
+.map-options{align-items:flex-end;gap:8px}
+.map-options label{margin:0;flex:1;min-width:0}
+.map-options label select{width:100%;font-size:14px;padding-inline:8px}
+#map-expand{font-size:14px;padding-inline:12px;min-height:46px}
+#atlas-layout .atlas-stage,#atlas-layout .map-window{background:#171b26;border-color:var(--line)}
+#atlas-layout .map-window{background:radial-gradient(ellipse at center,#29254a,#141822 75%)}
+#atlas-layout .world-svg path[data-code]{fill:#596281;stroke:#a9b5c4}
+#atlas-layout .world-svg path[data-code].visited{fill:#ff8b0b}
+#atlas-layout .world-svg path[data-code].planned{fill:#ad91f7}
+#atlas-layout .world-svg path[data-code].wishlist{fill:#42c2b4}
+#atlas-layout .world-svg path[data-code]:hover{fill:#d6fb78}
+#atlas-layout .map-footer,#atlas-layout .map-hint,#atlas-layout .map-hud,#atlas-layout #map-zoom{background:none;color:var(--muted)}
+#atlas-layout .atlas-stage .icon,#atlas-layout .globe-labels button{color:var(--ink);border-color:#697288;background:#1b1d2bee}
+#atlas-layout .globe-labels button.selected{background:var(--lime);color:#12151c}
+.country-panel{position:relative;isolation:isolate;overflow:hidden}
+.country-panel .scene{height:88px}
+.country-panel .scene+h2,.country-panel .scene~h2{max-width:54%}
+.country-panel .scene~p:last-child{margin-top:28px}
+.country-panel h2{font-size:24px;overflow-wrap:anywhere}
+.country-panel button:not(.primary),.country-panel button:not(.primary):hover,.country-panel .country-entry{background:var(--raised);color:var(--ink);border-color:var(--line)}
+.country-panel .country-entry span,.country-panel .country-entry p{color:var(--muted)}
+.country-media{border-color:var(--line)}
+.visible-directory{padding:14px}
+.visible-directory summary{color:var(--ink)}
+/* Planner */
+#calendar-view .planner-controls{margin:0;border:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.year-picker,.date-selectors{justify-content:space-between}
+.date-selectors #planner-month{max-width:none;flex:1}
+.date-selectors #planner-year{width:92px}
+#calendar-view .year-picker strong{font-size:20px}
+#calendar-mode,#today{font-size:14px}
+.month{padding:14px;min-width:0}
+.month h3{font-size:20px}
+.month-grid .day{background:var(--raised);color:var(--ink);min-width:0;border-radius:11px}
+.month-grid .day.travel{background:#593a20;color:#ffca96}
+.month-grid .day.planned{border:1.5px solid var(--purple);color:#dfccff}
+.month-grid .day[aria-current=date]{outline:2px solid var(--lime);outline-offset:-2px}
+.month-grid .flags{max-width:100%;flex-wrap:wrap;justify-content:center;gap:1px}
+.day .flags small{color:var(--ink)}
+#agenda h2{font-size:19px}
+#calendar-view .calendar-summary{font-size:13px;line-height:1.6;margin:15px 0}
+/* Journal */
+.journal-tools,.sort-tools{display:flex;gap:10px;align-items:stretch}
+.journal-tools input{width:100%;margin:0;min-width:0}
+.sort-tools{margin-top:10px}
+.sort-tools select{margin:0;width:50%;flex:1}
+.journal-summary{margin:14px 0}
+.shell .card{min-height:0;padding:16px;overflow-wrap:anywhere}
+.shell .card .country{color:var(--purple);font-weight:650}
+.shell .card h3{font-size:21px;margin:8px 0}
+.card footer{align-items:center;margin-top:12px;flex-wrap:wrap}
+.card footer span:first-child{padding:5px 9px;border-radius:8px;background:#47301f;color:#ffb169}
+.card.planned footer span:first-child{background:#372e50;color:#cfb9ff}
+.card.wishlist footer span:first-child{background:#1b3c3a;color:#83e1cc}
+.empty{color:var(--muted)}
+/* Dialogs */
+dialog,body #region-sheet,body #pass-settings,body.show-passport :is(#region-sheet,#pass-settings){background:var(--card);color:var(--ink);border:1px solid var(--line);padding:18px}
+dialog::backdrop{background:#060811be}
+.dialog-head h2,dialog h2{font-size:22px}
+dialog label,body #pass-settings .count-options,body #region-summary,body .place-choice small,.day-entries p{color:var(--muted)}
+body #place-dialog :is(input,select,textarea){width:100%}
+body #pass-settings #include-extras{width:22px;min-height:22px}
+#pass-settings .count-options label{display:flex}
+.error,.danger{color:#ffa5a5}
+.danger{background:#452832;border-color:#73404b;min-height:44px}
+#day-entries button{display:block;width:100%;margin-top:6px;text-align:left;padding:10px}
+body #region-sheet #region-tabs button,body #region-sheet .place-choice button:last-child{background:var(--raised);color:var(--ink)}
+body #region-sheet #region-tabs button[aria-pressed=true]{background:#38432a;color:var(--lime)}
+body #region-sheet .place-choice{border-color:var(--line)}
+body #region-sheet .place-choice button{color:var(--ink)}
+@media(max-width:700px){
+ .shell .hero{margin-bottom:14px}
+ .journal-tools{flex-direction:column-reverse}
+ #calendar-view .planner-controls{grid-template-columns:1fr 1fr}
+ .year-picker,.date-selectors{grid-column:1/-1}
+ .month{padding:10px 8px}
+ .month-mode .day{min-height:60px}
+ .month-grid{gap:3px}
+ .month-grid .day .flags{font-size:15px}
+ .map-options{display:grid;grid-template-columns:1fr 1fr}
+ #map-expand{grid-column:1/-1}
+ .shell .atlas-toolbar{display:grid;grid-template-columns:1.2fr 1fr;align-items:end;gap:8px}
+ .atlas-toolbar label:last-child{max-width:none}
+ .shell .atlas-toolbar label{min-width:0;margin:0}
+ #place-dialog,#pass-settings,#region-sheet{max-width:100%;width:100%;margin:auto auto 0;border-radius:24px 24px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+}
+@media(max-width:370px){
+ .scene-head .scene,#my-places .scene,.country-panel .scene{right:-36px}
+ .view-tabs button{font-size:11px}
+ .shell .hero{gap:8px}
+ .shell .filters button{font-size:12px}
+ .shell .sort-tools select{padding:8px;font-size:14px}
+}
+.map-column{min-width:0}
+.map-view-switch{margin-bottom:12px}
+.map-column .map-options{padding:0 2px}
+.atlas-layout:not(.expanded) .map-window{height:clamp(320px,47vh,620px)}
+#calendar-view .year-picker{grid-column:1/-1;gap:8px}
+#calendar-view .date-selectors{flex:1;min-width:0;gap:8px}
+#calendar-view .date-selectors #planner-year{width:88px}
+#calendar-view .date-selectors:has([hidden]) #planner-year{width:100%;max-width:100%}
+.month-mode .month h3{display:none}
+.month-mode .month{padding-top:6px}
+#app-message.toast{position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));z-index:45;left:50%;transform:translateX(-50%);padding:10px 18px;background:#303540;box-shadow:0 5px 24px #0005;border-radius:20px;pointer-events:none}
+@media(max-width:370px){
+ #calendar-view .year-picker,#calendar-view .date-selectors{gap:4px}
+ #calendar-view .date-selectors #planner-month{padding-inline:4px;font-size:14px}
+ #calendar-view .date-selectors #planner-year{padding-inline:5px;width:68px}
+}

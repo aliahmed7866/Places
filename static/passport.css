@@ -2,18 +2,12 @@
 .shell{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
 .view-tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:40;width:min(100%,720px);margin:0;padding:7px 4px calc(8px + env(safe-area-inset-bottom));border:0;background:#333;gap:0;box-shadow:0 -1px 0 #ffffff0b;border-radius:16px 16px 0 0}
 .view-tabs button,.view-tabs button.active{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-width:0;background:transparent;color:#bebebe;font-size:clamp(11px,3.2vw,14px);font-weight:500;padding:4px 0;min-height:48px}
-.view-tabs svg,.pass-head svg,#configure svg{width:22px;height:22px}
+.view-tabs svg,#configure svg{width:22px;height:22px}
 .view-tabs button.active{color:var(--blue);font-weight:750}
-body.show-passport,html:has(.show-passport){background:#252525}
-.show-passport .shell{max-width:660px;padding-top:10px;padding-inline:clamp(14px,4.2vw,24px)}
-.show-passport .hero{display:none}
 .show-passport #app-message{color:white} #passport-view #unit{color:inherit}
 #passport-view{border:none;background:none;padding:0;color:#f4f4f4}
 #passport-view button{font:inherit;background:none;color:inherit;border:0;padding:0}
-.pass-head,.pass-title,#my-list,.region-heading{display:flex;align-items:center;justify-content:space-between}
-.pass-head h1{font:700 21px system-ui;letter-spacing:-.5px;margin:0}
-#passport-view .pass-head button{width:45px;height:45px;border-radius:50%;background:#343434;border:1px solid #626262;display:grid;place-items:center;font-weight:650}
-#passport-view #profile{background:#087ff4;border-color:#4899e9}
+.pass-title,#my-list,.region-heading{display:flex;align-items:center;justify-content:space-between}
 #passport-view #pass-map{display:block;width:calc(100% + 6vw);max-width:calc(100% + 40px);margin:20px 0 12px 50%;transform:translateX(-50%)}
 #pass-map svg{display:block;width:100%;height:auto}
 #slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -53,11 +47,5 @@ body.show-passport,html:has(.show-passport){background:#252525}
 #pass-settings h2{font:700 19px system-ui;margin:0}
 #pass-settings input[type=text],#initials{width:100%;padding:12px;border-radius:12px;border:1px solid #888;margin:6px 0}
 #settings-done{width:100%}
-.show-passport :is(#pass-settings,#region-sheet){color:#fafafa;background:#333;color-scheme:dark}
-.show-passport :is(.count-options,.count-options label,#region-summary,.place-choice button,.place-choice small,#region-close,#close-settings){color:#ddd}
-.show-passport #region-tabs button,.show-passport .place-choice button:last-child{background:#494949;color:white}
-.show-passport #region-tabs button[aria-pressed=true],.show-passport :is(#region-map,#settings-done){background:var(--orange);color:#212121}
-.show-passport #region-search{background:#242424;color:white;border-color:#555}
-.show-passport .place-choice{border-color:#555}
 @media(max-width:700px){.view-tabs{border-radius:0}}
 @media(max-width:360px){#passport-view .region-row{font-size:14px;padding:12px 10px}.pass-card{padding-inline:12px}}

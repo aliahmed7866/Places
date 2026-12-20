@@ -20,12 +20,8 @@
   $('pass-add').onclick = () => showEditor();
   $('pass-map').onclick = $('to-map').onclick = () => go('map');
   $('show-days').onclick = () => go('calendar');
-  $('show-visits').onclick = () => {go('journal');$('clear-journal').click();};
-  $('show-wishes').onclick = () => {
-    go('journal');
-    $('search').value='';
-    document.querySelector('[data-filter="wishlist"]').click();
-  };
+  $('show-visits').onclick = () => window.placesAtlas.showJournal('visited');
+  $('show-wishes').onclick = () => window.placesAtlas.showJournal('wishlist');
   $('my-list').onclick = $('all-visits').onclick = () => openList('World','Visited',true);
   $('browse-all').onclick = () => openList('World','All',true);
   $('reach').onclick = $('breakdown').onclick = () => $('region-list').scrollIntoView({block:'start'});
@@ -67,6 +63,7 @@
       return row;
     });
     $('flag-list').replaceChildren(...rows);
+    $('my-list').querySelector('small').textContent=list.length+' including territories';
     $('all-visits').textContent = list.length ? 'View all '+list.length+' ›' : 'Mark your first country ›';
     $('all-visits').onclick = list.length ? $('my-list').onclick : () => openList('World');
     $('reach-fill').style.width = (100*parseInt($('continents-total').textContent,10)/7)+'%';
